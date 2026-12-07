@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """Verify that Compose image references are present in a Docker image archive."""
+
 import csv
 import hashlib
 import json
 import sys
 import tarfile
 from pathlib import Path
+from typing import Dict, List, Set
 
 
 def fail(message: str) -> None:
     raise SystemExit(f"ERROR: {message}")
 
 
-def read_lines(path: Path) -> list[str]:
+def read_lines(path: Path) -> List[str]:
     try:
         lines = [
             line.strip()
@@ -25,13 +27,13 @@ def read_lines(path: Path) -> list[str]:
 
 def load_expected(
     compose_file: Path, manifest_file: Path
-) -> dict[str, dict[str, str]]:
+) -> Dict[str, Dict[str, str]]:
     references = read_lines(compose_file)
     if not references:
         fail("compose-images.txt is empty")
     if len(references) != len(set(references)):
         fail("compose-images.txt contains duplicate references")
-    expected: dict[str, dict[str, str]] = {}
+    expected: Dict[str, Dict[str, str]] = {}
     try:
         with manifest_file.open("r", encoding="utf-8", newline="") as stream:
             reader = csv.DictReader(stream, delimiter="\t")
@@ -84,7 +86,7 @@ def load_expected(
 
 def verify_archive(
     archive_path: Path,
-    expected: dict[str, dict[str, str]],
+    expected: Dict[str, Dict[str, str]],
 ) -> None:
     try:
         with tarfile.open(archive_path, mode="r:*") as archive:
@@ -101,7 +103,7 @@ def verify_archive(
                 fail(f"images.tar manifest.json is invalid: {exc}")
             if not isinstance(manifest, list) or not manifest:
                 fail("images.tar manifest.json is not a non-empty image list")
-            exported: dict[str, set[str]] = {}
+            exported: Dict[str, Set[str]] = {}
             for index, item in enumerate(manifest):
                 if not isinstance(item, dict):
                     fail(f"invalid image entry at manifest index {index}")

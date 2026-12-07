@@ -34,8 +34,11 @@ RUN chmod 0755 /usr/local/bin/radp-entrypoint
 
 EXPOSE 9000
 
-HEALTHCHECK --interval=30m --timeout=10s --start-period=30s --retries=3 \
-    CMD curl -fsS http://localhost:9000/health || exit 1
+# Docker Engine 25+ supports fast checks *during startup* independently of
+# the low-frequency idle health-check interval. Keep probe traffic out of
+# routine access logs without sacrificing readiness at startup.
+HEALTHCHECK --interval=30m --start-interval=10s --start-period=2m --timeout=5s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:9000/health/ready || exit 1
 
 ENTRYPOINT ["/usr/local/bin/radp-entrypoint"]
 

@@ -28,7 +28,7 @@ python3 "$TEST_DIR/test_verify_image_archive.py"
 printf '[tests] Checking FULL/PARTIAL package creation...\n'
 "$TEST_DIR/test_package_builder.sh"
 
-printf '[tests] Checking two-file offline encryption/decryption...\n'
+printf '[tests] Checking two-file OpenSSL decryption...\n'
 "$TEST_DIR/test_two_env_decrypt.sh"
 
 printf '[tests] Checking isolated local APT download-only resolution...\n'

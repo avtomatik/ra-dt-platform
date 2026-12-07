@@ -3,8 +3,11 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from radp.domain.models.certificate import (Certificate, CertificateLifecycle,
-                                            CertificateStatus)
+from radp.domain.models.certificate import (
+    Certificate,
+    CertificateLifecycle,
+    CertificateStatus,
+)
 
 
 class CertificateRepositoryPort(Protocol):

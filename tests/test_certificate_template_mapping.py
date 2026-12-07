@@ -4,8 +4,10 @@ from cryptography import x509
 from cryptography.x509.oid import ObjectIdentifier
 
 from radp.domain.certificate.factory import CertificateFactory
-from radp.domain.certificate.template import (decode_legacy_template_name,
-                                              decode_microsoft_template_name)
+from radp.domain.certificate.template import (
+    decode_legacy_template_name,
+    decode_microsoft_template_name,
+)
 from radp.domain.oid import OID, OIDDefinition
 
 

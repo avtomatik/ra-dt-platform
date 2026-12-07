@@ -35,31 +35,33 @@ radp_install_read_kv() {
 }
 
 radp_install_compose() {
+    local -a command=()
     if command -v docker-compose >/dev/null 2>&1; then
-        docker-compose "${RADP_COMPOSE_FILES[@]}" "$@"
+        command=(docker-compose)
     elif docker compose version >/dev/null 2>&1; then
-        docker compose "${RADP_COMPOSE_FILES[@]}" "$@"
+        command=(docker compose)
     else
         radp_install_die "Docker Compose is not installed."
     fi
+    if [[ "${1:-}" == version ]]; then "${command[@]}" "$@"; else "${command[@]}" "${RADP_COMPOSE_FILES[@]}" "$@"; fi
 }
 
 radp_install_preflight() {
     local expected_mode="${1:?bundle mode is required}"
     [[ "${EUID:-$(id -u)}" -eq 0 ]] || radp_install_die "Run with sudo: sudo ./install.sh"
-    for command_name in sha256sum awk grep sed; do
+    for command_name in sha256sum awk grep sed timeout; do
         command -v "$command_name" >/dev/null 2>&1 || radp_install_die "Required command is missing: $command_name"
     done
     [[ -s "$ROOT/SHA256SUMS" ]] || radp_install_die "SHA256SUMS is missing."
-    for existing in .env .env.compose; do
-        [[ ! -e "$ROOT/$existing" ]] || radp_install_die "Existing $existing present. Use an empty extraction directory."
+    for env_name in .env .env.compose; do
+        [[ ! -e "$ROOT/$env_name" ]] || radp_install_die "An existing $env_name file is present; use a fresh extraction directory."
     done
     for required_file in images.tar docker-compose.yml docker-compose.production.yml deployment-env.sh \
-        config/certificate-folders.toml .env.enc .env.sha256 .env.compose.enc .env.compose.sha256 \
-        target-platform.txt compose-images.txt image-manifest.tsv runtime-requirements.txt bundle-mode.txt install-common.sh; do
+        config/certificate-folders.toml .env.enc .env.sha256 .env.compose.enc .env.compose.sha256 target-platform.txt \
+        compose-images.txt image-manifest.tsv runtime-requirements.txt bundle-mode.txt install-common.sh; do
         [[ -s "$ROOT/$required_file" ]] || radp_install_die "Required bundle file is missing or empty: $required_file"
     done
-    [[ ! -e "$ROOT/.env" && ! -e "$ROOT/.env.compose" ]] || radp_install_die "Plaintext environment configuration must not be included in the bundle."
+    [[ ! -e "$ROOT/.env" && ! -e "$ROOT/.env.compose" ]] || radp_install_die 'Bundle must not contain plaintext env files.' 
     [[ "$(cat "$ROOT/bundle-mode.txt")" == "mode=$expected_mode" ]] || radp_install_die "Bundle mode does not match this installer ($expected_mode)."
     if [[ "$expected_mode" == "partial" ]]; then
         [[ -s "$ROOT/HOST-REQUIREMENTS.txt" ]] || radp_install_die "Partial bundle is missing HOST-REQUIREMENTS.txt."
@@ -191,10 +193,10 @@ radp_install_check_host_packages() {
 
 radp_install_decrypt_env() {
     local supplied_pass env_name expected_hash actual_hash tmp_file
-    radp_install_log "Decrypting .env and .env.compose."
-    read -r -s -p 'Passphrase used to encrypt both environment files: ' supplied_pass
+    radp_install_log 'Decrypting .env and .env.compose.'
+    read -r -s -p 'Passphrase for both environment files: ' supplied_pass
     printf '\n'
-    [[ -n "$supplied_pass" ]] || radp_install_die "Empty passphrase is not allowed."
+    [[ -n "$supplied_pass" ]] || radp_install_die 'Empty passphrase is not allowed.'
     TEMP_ENV="$ROOT/.env.tmp.$$"
     TEMP_COMPOSE_ENV="$ROOT/.env.compose.tmp.$$"
     for env_name in .env .env.compose; do
@@ -208,13 +210,13 @@ radp_install_decrypt_env() {
         chmod 0600 "$tmp_file"
     done
     unset supplied_pass
-    # Publish neither configuration until both have decrypted and validated.
-    ln -- "$TEMP_ENV" "$ROOT/.env" || radp_install_die "Existing .env appeared; refusing overwrite."
-    ln -- "$TEMP_COMPOSE_ENV" "$ROOT/.env.compose" || { rm -f -- "$ROOT/.env"; radp_install_die "Existing .env.compose appeared; refusing overwrite."; }
+    # Create both without clobbering previously existing configuration.
+    ln -- "$TEMP_ENV" "$ROOT/.env" || radp_install_die 'Refusing to overwrite .env.'
+    ln -- "$TEMP_COMPOSE_ENV" "$ROOT/.env.compose" || { rm -f -- "$ROOT/.env"; radp_install_die 'Refusing to overwrite .env.compose.'; }
     rm -f -- "$TEMP_ENV" "$TEMP_COMPOSE_ENV"
     TEMP_ENV=""
     TEMP_COMPOSE_ENV=""
-    radp_config_activate "$ROOT" || radp_install_die "Decrypted deployment configuration is invalid."
+    radp_config_activate "$ROOT" || radp_install_die 'Invalid installed configuration.'
 }
 
 radp_install_deploy_runtime() {
@@ -262,8 +264,24 @@ radp_install_deploy_runtime() {
             radp_install_die "Image $ref loaded as $actual_id, but image-manifest.tsv pins $expected_id."
     done
 
-    radp_install_log "Starting services without building images."
-    (cd "$ROOT" && radp_install_compose up -d --no-build)
+    radp_install_log "Starting services without building images (max 300s)."
+    # Docker health checks are slow during idle operation but frequent during
+    # startup; also bound Compose's wait for scheduler dependencies.
+    local -a compose_command=()
+    if command -v docker-compose >/dev/null 2>&1; then
+        compose_command=(docker-compose)
+    else
+        compose_command=(docker compose)
+    fi
+    if ! (cd "$ROOT" && timeout --signal=TERM --kill-after=10s 300s \
+        "${compose_command[@]}" "${RADP_COMPOSE_FILES[@]}" up -d --no-build); then
+        radp_install_log 'Compose did not complete successfully. Diagnostics:'
+        (cd "$ROOT" && radp_install_compose ps) >&2 || true
+        docker inspect radp-platform --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}no healthcheck{{end}}' >&2 || true
+        docker logs --tail=80 radp-platform >&2 || true
+        docker logs --tail=80 radp-scheduler >&2 || true
+        radp_install_die 'Compose startup failed or exceeded 300s; inspect diagnostics.'
+    fi
     sleep 5
     (cd "$ROOT" && radp_install_compose ps)
 

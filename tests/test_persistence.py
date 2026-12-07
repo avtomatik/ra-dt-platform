@@ -2,8 +2,9 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from radp.domain.models.certificate import CertificateLifecycle
-from radp.infrastructure.persistence.models.certificates import \
-    CertificateRecord
+from radp.infrastructure.persistence.models.certificates import (
+    CertificateRecord,
+)
 
 
 def test_certificate_record_keeps_lifecycle_outside_json_payload():

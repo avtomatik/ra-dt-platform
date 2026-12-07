@@ -43,16 +43,17 @@ radp_check_target_platform() {
     cp /etc/os-release "$root_os_release"
 }
 
-# Initialized here as well as in the shared loader for standalone ShellCheck.
 RADP_COMPOSE_FILES=()
 radp_compose() {
+    local -a command=()
     if command -v docker-compose >/dev/null 2>&1; then
-        if [[ "${1:-}" == version ]]; then docker-compose "$@"; else docker-compose "${RADP_COMPOSE_FILES[@]}" "$@"; fi
+        command=(docker-compose)
     elif docker compose version >/dev/null 2>&1; then
-        if [[ "${1:-}" == version ]]; then docker compose "$@"; else docker compose "${RADP_COMPOSE_FILES[@]}" "$@"; fi
+        command=(docker compose)
     else
         radp_die "Neither docker-compose nor the 'docker compose' plugin is available."
     fi
+    if [[ "${1:-}" == version ]]; then "${command[@]}" "$@"; else "${command[@]}" "${RADP_COMPOSE_FILES[@]}" "$@"; fi
 }
 
 radp_compose_version() {
@@ -73,8 +74,8 @@ radp_verify_project_layout() {
         [[ -d "$root/$required" ]] || radp_die "Project directory missing: $root/$required"
     done
     [[ -s "$root/.env" ]] || radp_die "Project .env is missing or empty."
-    for required in .env .env.compose; do
-        [[ -s "$root/$required" && ! -L "$root/$required" ]] || radp_die "Required environment file missing, empty, or symlinked: $required"
+    for secret in .env .env.compose; do
+        [[ -s "$root/$secret" && ! -L "$root/$secret" ]] || radp_die "Invalid environment file $secret"
     done
 }
 
@@ -82,4 +83,16 @@ radp_read_kv() {
     # Read a simple key=value manifest without evaluating it as shell code.
     local file="$1" key="$2"
     awk -F= -v wanted="$key" '$1 == wanted {sub(/^[^=]*=/, ""); print; exit}' "$file"
+}
+
+# Run before APT downloads, build-context cleanup and image export.
+radp_preflight_compose_configuration() {
+    local root="$1"
+    radp_verify_project_layout "$root"
+    # shellcheck source=../../ops/lib/deployment-env.sh
+    source "$root/ops/lib/deployment-env.sh"
+    radp_config_activate "$root" || radp_die 'Cannot load .env and .env.compose.'
+    radp_compose version >/dev/null 2>&1 || radp_die 'Docker Compose is not usable.'
+    radp_log 'Validating Compose configuration before preparation.'
+    (cd "$root" && radp_compose config -q) || radp_die 'Compose configuration is invalid.'
 }

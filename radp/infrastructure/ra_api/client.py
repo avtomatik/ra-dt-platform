@@ -1,7 +1,9 @@
 from collections.abc import AsyncIterator, Sequence
 
-from radp.infrastructure.ra_api.dto.certificate import (CertificateDetailDTO,
-                                                        CertificateSummaryDTO)
+from radp.infrastructure.ra_api.dto.certificate import (
+    CertificateDetailDTO,
+    CertificateSummaryDTO,
+)
 from radp.infrastructure.ra_api.dto.pages import Page
 from radp.infrastructure.transport.base import Transport
 

@@ -215,8 +215,9 @@ def test_v2_template_with_unmapped_oid_does_not_expose_raw_oid_as_name():
 
 def test_v2_registry_names_remain_fresh_across_reports_without_refetching_der():
     """OID catalogue edits should affect an existing certificate's next report."""
-    from radp.application.reporting.certificates import \
-        CertificateReportService
+    from radp.application.reporting.certificates import (
+        CertificateReportService,
+    )
     from radp.domain.oid.models import OIDDefinition
 
     certificate = make_certificate(with_template=True)

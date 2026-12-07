@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regression tests for Compose-reference validation against docker save output."""
+
 import hashlib
 import json
 import subprocess
@@ -7,13 +8,14 @@ import sys
 import tarfile
 import tempfile
 from pathlib import Path
+from typing import Dict, Tuple
 
 HELPER = (
     Path(__file__).resolve().parents[1] / "lib" / "verify-image-archive.py"
 )
 
 
-def build_fixture(root: Path) -> tuple[Path, Path, Path, dict[str, bytes]]:
+def build_fixture(root: Path) -> Tuple[Path, Path, Path, Dict[str, bytes]]:
     archive_path = root / "images.tar"
     compose_path = root / "compose-images.txt"
     manifest_path = root / "image-manifest.tsv"
@@ -48,7 +50,7 @@ def build_fixture(root: Path) -> tuple[Path, Path, Path, dict[str, bytes]]:
 
 def invoke(
     archive: Path, compose: Path, manifest: Path
-) -> subprocess.CompletedProcess[str]:
+) -> subprocess.CompletedProcess:
     return subprocess.run(
         [
             sys.executable,

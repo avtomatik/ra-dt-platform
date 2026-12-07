@@ -39,7 +39,7 @@ radp_package_bundle() {
 
     [[ "$(head -n 1 "$stage/bundle-mode.txt")" == "mode=$mode" ]] || radp_die "Bundle mode manifest does not match $mode."
     grep -q '^linux/amd64$' "$stage/target-platform.txt" || radp_die "Wrong target platform."
-    [[ ! -e "$stage/.env" && ! -e "$stage/.env.compose" ]] || radp_die "Plaintext environment files exist in staging; refusing to package."
+    [[ ! -e "$stage/.env" && ! -e "$stage/.env.compose" ]] || radp_die 'Plaintext environment configuration found in staging.' 
     if find "$stage" -type l -print -quit | grep -q .; then
         radp_die "Staging contains symbolic links. Resolve them before packaging."
     fi
@@ -195,7 +195,7 @@ PY
     printf '\n%s PACKAGE SUCCESS\nZIP: %s\nZIP checksum: %s\nSize: %s bytes\nSHA-256: ' \
         "${mode^^}" "$zip_file" "$checksum_file" "$(stat -c '%s' "$zip_file")"
     sha256sum "$zip_file"
-    printf 'Plaintext .env / .env.compose in ZIP: NO\n'
+    printf 'Plaintext .env in ZIP: NO\n'
     if [[ "$mode" == "partial" ]]; then
         printf 'DEB archives in bundle: 0 (intentionally omitted)\n'
     else

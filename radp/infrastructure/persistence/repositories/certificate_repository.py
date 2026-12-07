@@ -5,10 +5,14 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.engine import Engine
 
-from radp.domain.models.certificate import (Certificate, CertificateLifecycle,
-                                            CertificateStatus)
-from radp.infrastructure.persistence.models.certificates import \
-    CertificateRecord
+from radp.domain.models.certificate import (
+    Certificate,
+    CertificateLifecycle,
+    CertificateStatus,
+)
+from radp.infrastructure.persistence.models.certificates import (
+    CertificateRecord,
+)
 
 
 class CertificateRepository:

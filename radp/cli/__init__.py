@@ -4,8 +4,16 @@ from radp.config.logging import setup_logging
 from radp.config.settings import get_settings
 
 from .bootstrap import bootstrap
-from .database import (create, drop, inspect_table, latest_certificates,
-                       oid_registry, reset, stats, tables)
+from .database import (
+    create,
+    drop,
+    inspect_table,
+    latest_certificates,
+    oid_registry,
+    reset,
+    stats,
+    tables,
+)
 from .doctor import doctor
 from .export import excel, flush
 from .oid import export_registry, sync_registry

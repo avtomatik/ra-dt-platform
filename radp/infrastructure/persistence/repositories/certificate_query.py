@@ -6,11 +6,15 @@ from sqlalchemy.engine import Engine
 
 from radp.application.reporting.enums import CertificateReportStatus
 from radp.application.reporting.models import CertificateReportFilters
-from radp.domain.models.certificate import (Certificate, CertificateLifecycle,
-                                            CertificateStatus)
+from radp.domain.models.certificate import (
+    Certificate,
+    CertificateLifecycle,
+    CertificateStatus,
+)
 from radp.domain.oid import OID
-from radp.infrastructure.persistence.models.certificates import \
-    CertificateRecord
+from radp.infrastructure.persistence.models.certificates import (
+    CertificateRecord,
+)
 
 
 class CertificateQueryRepository:

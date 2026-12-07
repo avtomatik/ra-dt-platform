@@ -6,9 +6,13 @@ from uuid import uuid4
 import pytest
 
 from radp.application.synchronization.certificates import (
-    CertificateSynchronizer, FolderSynchronizationError)
-from radp.domain.models.certificate import (CertificateLifecycle,
-                                            CertificateStatus)
+    CertificateSynchronizer,
+    FolderSynchronizationError,
+)
+from radp.domain.models.certificate import (
+    CertificateLifecycle,
+    CertificateStatus,
+)
 from radp.infrastructure.ra_api.dto.certificate import CertificateSummaryDTO
 
 

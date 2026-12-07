@@ -107,33 +107,6 @@ RADP_DATABASE__PASSWORD=replace-with-a-local-password
 
 Создайте локальный `.env` из актуального шаблона проекта (если он предусмотрен), задайте параметры подключения к RA API и транспорта в соответствии с настройками `radp/config/settings.py`. Не коммитьте пароли, сертификаты или thumbprint-ы. Имена переменных подключения к БД должны соответствовать модели `Settings` именно в вашем checkout.
 
-### Compose: local/test и production
-
-Для Docker-развёртывания используйте **два отдельных файла**, а не объединяйте их:
-
-```bash
-cp .env.example .env                       # настройки RADP, пароль БД, адрес RA
-cp .env.compose.example .env.compose       # локальный/тестовый режим
-# Для рабочего контура вместо предыдущей команды:
-# cp .env.compose.production.example .env.compose
-cp config/certificate-folders.toml.example config/certificate-folders.toml
-./ops/scripts/compose.sh config --quiet
-```
-
-В `.env.compose` параметр `DEPLOY_ENVIRONMENT=production` добавляет
-`docker-compose.production.yml`. Для рабочего контура укажите
-`DEPLOY_RA_HOST_IP` — реальный IPv4-адрес RA. Имя хоста **не дублируется**:
-оно извлекается из `RADP_REMOTE_RA__BASE_URL` в `.env`, например
-`http://ra-server-name/api/ra/` даёт хост `ra-server-name`. Тестовый режим
-не использует статическое сопоставление имени и IP.
-
-Запуск и диагностика используют общий загрузчик: `./ops/scripts/deploy.sh`,
-`./ops/scripts/status.sh`, `./ops/scripts/compose.sh ps`. Для офлайн-сборки
-**оба** файла `.env` и `.env.compose` шифруются раздельно и проверяются по
-контрольным суммам, а `config/certificate-folders.toml` включается в состав
-архива. Подробности: [`ops/README.md`](ops/README.md) и
-[`offline/README.md`](offline/README.md).
-
 ### Web и отчёты
 
 После запуска приложения откройте `http://<host>:9000/`. Главная страница содержит
@@ -173,8 +146,7 @@ uv run python -m radp export excel
 uv run python -m radp serve --host 127.0.0.1 --port 9000
 ```
 
-При запуске CLI с хоста настройте адрес PostgreSQL на `localhost` и используйте только если порт БД намеренно опубликован в вашем локальном Compose override. Базовый Compose публикует PostgreSQL только на 127.0.0.1:15432; доступ по сети
-требует осознанного изменения конфигурации. Если конфигурация не загружает `.env` автоматически, передайте его явно, например `uv run --env-file .env python -m radp tables`. Команды `drop` и `reset` удаляют данные/схему — используйте их только осознанно.
+При запуске CLI с хоста настройте адрес PostgreSQL на `localhost` и используйте только если порт БД намеренно опубликован в вашем локальном Compose override. Базовый Compose должен держать PostgreSQL внутри приватной сети Compose. Если конфигурация не загружает `.env` автоматически, передайте его явно, например `uv run --env-file .env python -m radp tables`. Команды `drop` и `reset` удаляют данные/схему — используйте их только осознанно.
 
 ## Запуск через Docker Compose
 
@@ -278,3 +250,21 @@ extension when present. For V2-only certificates, the extension contains a
 template OID rather than a friendly name; the corresponding name must be
 provided by the issuing CA's template catalogue or curated in the RADP OID
 registry. See [Certificate template names](docs/operations/certificate-template-names.md).
+
+## Health probes and deployment handoff (December 2026)
+
+- `GET /health/live`: cheap process liveness, independent of PostgreSQL and RA.
+- `GET /health/ready`: local PostgreSQL readiness; upstream RA availability is
+  intentionally excluded. Retained `GET /health` for diagnostic compatibility.
+- Docker probes: 10 seconds during startup, 30 minutes in steady state;
+  successful health access records are filtered out of logs.
+- Test and production deployments now use `.env` plus `.env.compose` and an
+  optional production Compose overlay. Use `./ops/scripts/compose.sh config -q`
+  rather than invoking raw Compose commands.
+- Offline bundles encrypt both configuration files and include certificate-
+  folder TOML. `offline/full/` remains pinned to Astra Linux SE 1.7.8.
+
+For the detailed migration rationale and operational checklist, see
+[`docs/architecture/kubernetes-migration.md`](docs/architecture/kubernetes-migration.md),
+[`docs/operations/offline-deployment-changes.md`](docs/operations/offline-deployment-changes.md),
+and [`docs/branch-decisions-2026-12-03.md`](docs/branch-decisions-2026-12-03.md).

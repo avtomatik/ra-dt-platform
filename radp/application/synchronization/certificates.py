@@ -1,8 +1,9 @@
 import logging
 from uuid import UUID
 
-from radp.application.ports.certificate_repository import \
-    CertificateRepositoryPort
+from radp.application.ports.certificate_repository import (
+    CertificateRepositoryPort,
+)
 from radp.domain.certificate.factory import CertificateFactory
 from radp.infrastructure.ra_api.client import RAClient
 

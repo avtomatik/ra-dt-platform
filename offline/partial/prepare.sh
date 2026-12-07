@@ -36,6 +36,8 @@ radp_require_command docker
 radp_require_command openssl
 radp_require_command python3
 
+radp_preflight_compose_configuration "$ROOT"
+
 mkdir -p "$ROOT/release"
 [[ "$STAGE" == "$ROOT/release/radp-offline-partial" ]] || radp_die "Unexpected staging path; refusing to clean it."
 rm -rf -- "$STAGE"

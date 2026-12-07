@@ -4,23 +4,28 @@ from functools import cached_property
 
 from radp.application.doctor.service import DoctorService
 from radp.application.orchestration.bootstrap import BootstrapOrchestrator
-from radp.application.orchestration.synchronization import \
-    SynchronizationOrchestrator
+from radp.application.orchestration.synchronization import (
+    SynchronizationOrchestrator,
+)
 from radp.application.reporting.certificates import CertificateReportService
 from radp.application.reporting.oid_registry import OIDRegistryExporter
 from radp.application.reporting.projection import CertificateProjection
-from radp.application.synchronization.certificates import \
-    CertificateSynchronizer
+from radp.application.synchronization.certificates import (
+    CertificateSynchronizer,
+)
 from radp.config.paths import OID_REGISTRY_FIXTURE_PATH
 from radp.config.settings import Settings, get_settings
 from radp.domain.certificate.factory import CertificateFactory
 from radp.infrastructure.persistence.database import Database
-from radp.infrastructure.persistence.repositories.certificate_query import \
-    CertificateQueryRepository
-from radp.infrastructure.persistence.repositories.certificate_repository import \
-    CertificateRepository
-from radp.infrastructure.persistence.repositories.oid_repository import \
-    OIDRepository
+from radp.infrastructure.persistence.repositories.certificate_query import (
+    CertificateQueryRepository,
+)
+from radp.infrastructure.persistence.repositories.certificate_repository import (
+    CertificateRepository,
+)
+from radp.infrastructure.persistence.repositories.oid_repository import (
+    OIDRepository,
+)
 from radp.infrastructure.ra_api.client import RAClient
 from radp.infrastructure.transport.factory import create_transport
 

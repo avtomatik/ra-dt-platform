@@ -152,7 +152,6 @@ config.private.*
 .env.*
 !.env.example
 !.env.compose.example
-!.env.compose.production.example
 
 ###############################################################################
 # Generated offline bundles
@@ -175,3 +174,5 @@ data/exports/**
 
 # Local RA folder selection (copy from example; never commit deployment-specific values)
 config/certificate-folders.toml
+
+!.env.compose.production.example

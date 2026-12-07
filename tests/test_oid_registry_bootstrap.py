@@ -1,7 +1,9 @@
 import json
 
-from radp.bootstrap.oid_registry import (OIDRegistryInitializer,
-                                         OIDRegistryLoader)
+from radp.bootstrap.oid_registry import (
+    OIDRegistryInitializer,
+    OIDRegistryLoader,
+)
 from radp.domain.oid.models import OIDDefinition
 
 

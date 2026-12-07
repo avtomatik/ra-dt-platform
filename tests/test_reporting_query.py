@@ -4,8 +4,9 @@ from sqlalchemy.dialects import postgresql
 
 from radp.application.reporting.enums import CertificateReportStatus
 from radp.application.reporting.models import CertificateReportFilters
-from radp.infrastructure.persistence.repositories.certificate_query import \
-    CertificateQueryRepository
+from radp.infrastructure.persistence.repositories.certificate_query import (
+    CertificateQueryRepository,
+)
 
 
 def compile_report_query(filters):

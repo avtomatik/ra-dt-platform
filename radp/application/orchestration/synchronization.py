@@ -1,7 +1,8 @@
 import logging
 
-from radp.application.synchronization.certificates import \
-    CertificateSynchronizer
+from radp.application.synchronization.certificates import (
+    CertificateSynchronizer,
+)
 
 logger = logging.getLogger(__name__)
 

@@ -13,7 +13,7 @@ source "$OPS_DIR/lib/deployment-env.sh"
 APP_SERVICE="${RADP_APP_SERVICE:-platform}"
 APP_URL="${RADP_APP_URL:-http://127.0.0.1:9000}"
 APP_URL="${APP_URL%/}"
-HEALTH_URL="${RADP_HEALTH_URL:-${APP_URL}/health}"
+HEALTH_URL="${RADP_HEALTH_URL:-${APP_URL}/health/ready}"
 ###############################################################################
 # Docker Compose compatibility (resolved only when an operation needs Docker).
 # In particular, --help must work without Docker being installed.
@@ -49,7 +49,7 @@ enter_project() {
     cd "$PROJECT_DIR"
     [[ -f docker-compose.yml || -f compose.yml || -f compose.yaml ]] ||
         die "Docker Compose configuration not found in $PROJECT_DIR"
-    radp_config_activate "$PROJECT_DIR" || die "Cannot load deployment configuration."
+    radp_config_activate "$PROJECT_DIR" || die 'Invalid deployment configuration.'
     resolve_compose
     docker info >/dev/null 2>&1 ||
         die "Docker daemon is unavailable."

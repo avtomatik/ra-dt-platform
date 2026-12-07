@@ -11,7 +11,7 @@ PROJECT_DIR="${RADP_PROJECT_DIR:-$(cd -- "$OPS_DIR/.." && pwd -P)}"
 APP_SERVICE="${RADP_APP_SERVICE:-platform}"
 APP_URL="${RADP_APP_URL:-http://127.0.0.1:9000}"
 APP_URL="${APP_URL%/}"
-HEALTH_URL="${RADP_HEALTH_URL:-${APP_URL}/health}"
+HEALTH_URL="${RADP_HEALTH_URL:-${APP_URL}/health/ready}"
 SHOW_LOGS=false
 LOG_TAIL=30
 FAILURES=0
@@ -82,12 +82,7 @@ cd "$PROJECT_DIR" || exit 2
 ok "Project directory: $PROJECT_DIR"
 # shellcheck source=../lib/deployment-env.sh
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../lib" && pwd -P)/deployment-env.sh"
-if radp_config_activate "$PROJECT_DIR"; then
-    ok "Loaded .env and .env.compose for ${DEPLOY_ENVIRONMENT:-test}."
-else
-    fail "Could not load .env and .env.compose."
-    exit 2
-fi
+radp_config_activate "$PROJECT_DIR" || { fail 'Invalid .env and .env.compose configuration'; exit 2; }
 COMPOSE_FILE=""
 for candidate in docker-compose.yml compose.yml compose.yaml; do
     if [[ -f "$candidate" ]]; then

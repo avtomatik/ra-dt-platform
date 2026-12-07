@@ -9,10 +9,10 @@ radp_prepare_runtime_assets() {
     local postgres_source ofelia_source env_pass_1 env_pass_2 env_tmp
     local -a compose_images=()
 
+    radp_verify_project_layout "$root"
     # shellcheck source=../../ops/lib/deployment-env.sh
     source "$root/ops/lib/deployment-env.sh"
-    radp_verify_project_layout "$root"
-    radp_config_activate "$root" || radp_die "Invalid .env or .env.compose configuration."
+    radp_config_activate "$root" || radp_die 'Cannot load .env and .env.compose.' 
     radp_require_command docker
     radp_require_command openssl
     radp_require_command tar
@@ -108,7 +108,7 @@ radp_prepare_runtime_assets() {
     cp "$root/docker-compose.yml" "$stage/docker-compose.yml"
     cp "$root/docker-compose.production.yml" "$stage/docker-compose.production.yml"
     cp "$root/ops/lib/deployment-env.sh" "$stage/deployment-env.sh"
-    mkdir -p "$stage/config" "$stage/data" "$stage/html"
+    mkdir -p "$stage/data" "$stage/html" "$stage/config"
     cp -a "$root/config/." "$stage/config/"
     cp -a "$root/data/." "$stage/data/"
     cp -a "$root/html/." "$stage/html/"
@@ -116,12 +116,12 @@ radp_prepare_runtime_assets() {
     cp "$install_common" "$stage/install-common.sh"
     chmod 0755 "$stage/install.sh" "$stage/install-common.sh"
 
-    radp_log "Encrypting both .env and .env.compose for transport."
-    read -r -s -p 'Passphrase to encrypt both environment files: ' env_pass_1
+    radp_log "Encrypting .env and .env.compose for transport."
+    read -r -s -p 'Passphrase for both environment files: ' env_pass_1
     printf '\n'
     read -r -s -p 'Repeat passphrase: ' env_pass_2
     printf '\n'
-    [[ -n "$env_pass_1" && "$env_pass_1" == "$env_pass_2" ]] || radp_die "Passphrases are empty or do not match."
+    [[ -n "$env_pass_1" && "$env_pass_1" == "$env_pass_2" ]] || radp_die 'Passphrases are empty or do not match.'
     local env_name
     for env_name in .env .env.compose; do
         printf '%s' "$env_pass_1" | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 250000 -pass stdin \
@@ -133,9 +133,10 @@ radp_prepare_runtime_assets() {
         cmp -s "$root/$env_name" "$env_tmp" || radp_die "Encrypted $env_name verification failed."
         rm -f -- "$env_tmp"
         env_tmp=""
-        [[ ! -e "$stage/$env_name" ]] || radp_die "Plaintext $env_name must not be present in staging."
+        [[ ! -e "$stage/$env_name" ]] || radp_die "Plaintext $env_name is forbidden in staging."
     done
     unset env_pass_1 env_pass_2
+
     cat >"$stage/target-platform.txt" <<'PLATFORM'
 Astra Linux SE 1.7.8
 linux/amd64

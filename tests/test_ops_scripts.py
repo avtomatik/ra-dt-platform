@@ -57,8 +57,11 @@ def mock_ops(tmp_path: Path):
     )
     (project_dir / ".env").write_text("UNCHANGED=value\n", encoding="utf-8")
     (project_dir / ".env.compose").write_text(
-        "DEPLOY_ENVIRONMENT=test\n", encoding="utf-8"
+        "DEPLOY_ENVIRONMENT=test\nDEPLOY_RADP_IMAGE=radp:offline\n"
+        "DEPLOY_POSTGRES_IMAGE=postgres:17\nDEPLOY_OFELIA_IMAGE=mcuadros/ofelia:latest\n",
+        encoding="utf-8",
     )
+
     bin_dir = tmp_path / "mock-bin"
     bin_dir.mkdir()
     docker = bin_dir / "docker"
@@ -117,7 +120,7 @@ def test_showcase_runs_from_repository_root_and_uses_application_port(
         in docker_log.read_text()
     )
     calls = curl_log.read_text()
-    assert "http://127.0.0.1:9123/health" in calls
+    assert "http://127.0.0.1:9123/health/ready" in calls
     assert "http://127.0.0.1:9123/admin/certificates/sync" in calls
     assert ":8000/" not in calls
 
@@ -141,7 +144,7 @@ def test_rebuild_scripts_run_from_other_working_directory(
         f"{project}|compose -f {project}/docker-compose.yml up -d --no-deps --force-recreate platform"
         in calls
     )
-    assert "http://127.0.0.1:9123/health" in curl_log.read_text()
+    assert "http://127.0.0.1:9123/health/ready" in curl_log.read_text()
 
 
 def test_update_thumbprint_runs_from_root_without_modifying_repo_env(mock_ops):
@@ -165,7 +168,7 @@ def test_status_runs_from_elsewhere_and_reports_correct_health_url(
     result = _invoke("status.sh", ["--logs"], tmp_path, env)
     assert f"Project directory: {project}" in result.stdout
     assert "All critical checks passed." in result.stdout
-    assert "http://127.0.0.1:9123/health" in curl_log.read_text()
+    assert "http://127.0.0.1:9123/health/ready" in curl_log.read_text()
     assert (
         f"{project}|compose -f {project}/docker-compose.yml logs --tail=30 platform"
         in docker_log.read_text()

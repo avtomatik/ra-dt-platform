@@ -1,7 +1,15 @@
 from typing import Any
 
-from sqlalchemy import (Engine, MetaData, Table, create_engine, func, inspect,
-                        select, text)
+from sqlalchemy import (
+    Engine,
+    MetaData,
+    Table,
+    create_engine,
+    func,
+    inspect,
+    select,
+    text,
+)
 
 from .models.base import Base
 from .models.certificates import CertificateRecord
