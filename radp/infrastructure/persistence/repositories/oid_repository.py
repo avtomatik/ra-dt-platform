@@ -91,10 +91,11 @@ class OIDRepository:
                 )
 
     def upsert_missing(self, definition: OIDDefinition) -> bool:
-        """Insert a definition or fill only metadata absent from an existing row.
-        The database may contain curated/enriched values that are newer than the
-        seed fixture. Bootstrap must never replace those values with stale or
-        empty fixture fields.
+        """
+        Insert a definition or fill only metadata absent from an existing row.
+        The database may contain curated/enriched values that are newer than
+        the seed fixture. Bootstrap must never replace those values with stale
+        or empty fixture fields.
         """
         values = {
             "oid": definition.oid,

@@ -1,6 +1,14 @@
 """Decoding helpers for Microsoft certificate-template extensions."""
 
 import ast
+import re
+
+from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
+from cryptography.x509.oid import ExtensionOID, ObjectIdentifier
+
+from radp.domain.models.extension import Extension
+from radp.domain.oid import CustomOID
 
 _UTF8_STRING = 0x0C
 _BMP_STRING = 0x1E
@@ -80,7 +88,8 @@ def decode_microsoft_template_name(payload: bytes | None) -> str | None:
 
 
 def decode_legacy_template_name(value: str | None) -> str | None:
-    """Decode a V1 extension from the historical ``str(UnrecognizedExtension)``.
+    """
+    Decode a V1 extension from the historical ``str(UnrecognizedExtension)``.
     Before RADP stored a dedicated ``template_name`` field, cryptography's
     repr-like value was persisted in the certificate JSONB payload. Parsing
     the bytes literal with ``ast.literal_eval`` is safe and lets old records
@@ -101,3 +110,68 @@ def decode_legacy_template_name(value: str | None) -> str | None:
     if not isinstance(raw_value, bytes):
         return None
     return decode_microsoft_template_name(raw_value)
+
+
+# Historical JSONB values only. Native V2 extraction never parses repr().
+_LEGACY_V2 = re.compile(
+    r"^<MSCertificateTemplate\(template_id=<ObjectIdentifier\(oid=([0-9.]+),"
+)
+_LEGACY_OBJECT_IDENTIFIER = re.compile(
+    r"^<ObjectIdentifier\(oid=([0-9.]+),[^\r\n]*\)>$"
+)
+
+
+def _dotted_oid(value: str | None) -> str | None:
+    if not isinstance(value, str) or not re.fullmatch(
+        r"[0-9]+(?:\.[0-9]+)+", value
+    ):
+        return None
+    try:
+        oid = ObjectIdentifier(value)
+    except ValueError:
+        return None
+    if oid in (
+        ExtensionOID.MS_CERTIFICATE_TEMPLATE,
+        CustomOID.CERTIFICATE_TEMPLATE_NAME,
+    ):
+        return None
+    return oid.dotted_string
+
+
+def stored_template_oid(extension: Extension, der_hex: str = "") -> str | None:
+    """Read V2 metadata from current or historical persisted extensions.
+
+    Never use a friendly name (including V1 names) as an identifier.
+    """
+    if extension.oid != ExtensionOID.MS_CERTIFICATE_TEMPLATE.dotted_string:
+        return None
+    for value in (extension.template_oid, extension.value):
+        if not isinstance(value, str):
+            continue
+        oid = _dotted_oid(value)
+        if oid is not None:
+            return oid
+        match = _LEGACY_V2.match(value) or (
+            _LEGACY_OBJECT_IDENTIFIER.fullmatch(value)
+        )
+        if match:
+            oid = _dotted_oid(match.group(1))
+            if oid is not None:
+                return oid
+    # Old or partially decoded payloads may retain only the original DER.
+    # Avoid reparsing DER on the normal path or for certificates without V2.
+    if der_hex:
+        try:
+            cert = x509.load_der_x509_certificate(bytes.fromhex(der_hex))
+            value = cert.extensions.get_extension_for_class(
+                x509.MSCertificateTemplate
+            ).value
+            return _dotted_oid(value.template_id.dotted_string)
+        except (
+            ValueError,
+            UnsupportedAlgorithm,
+            x509.ExtensionNotFound,
+            x509.DuplicateExtension,
+        ):
+            pass
+    return None

@@ -3,6 +3,7 @@ import logging
 from cryptography import x509
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.x509.oid import ObjectIdentifier
 
 from radp.application.ports.oid_repository import OIDRepositoryPort
 from radp.domain.certificate.template import decode_microsoft_template_name
@@ -13,7 +14,7 @@ from radp.domain.models.metadata import CertificateMetadata
 from radp.domain.models.name import DistinguishedName
 from radp.domain.models.public_key import PublicKey
 from radp.domain.models.x509 import X509Certificate
-from radp.domain.oid import OID
+from radp.domain.oid import CustomOID, OIDDefinition
 from radp.infrastructure.ra_api.dto.certificate import CertificateDetailDTO
 
 from .decoder import CertificateDecoder
@@ -32,12 +33,13 @@ class CertificateFactory:
         self.oid_repository = oid_repository
         self.decoder = decoder or CertificateDecoder()
 
-    def _resolve_oid(self, oid: str):
-        """Resolve an OID and register it if it has not been seen before."""
-        definition = self.oid_repository.get(oid)
+    def _resolve_oid(self, oid: ObjectIdentifier) -> OIDDefinition:
+        """Resolve a native OID at the string-based registry boundary."""
+        identifier = oid.dotted_string
+        definition = self.oid_repository.get(identifier)
         if definition is not None:
             return definition
-        return self.oid_repository.ensure(oid)
+        return self.oid_repository.ensure(identifier)
 
     def _build_metadata(
         self, dto: CertificateDetailDTO
@@ -81,8 +83,9 @@ class CertificateFactory:
         return cls._VERSION_MAPPING[version]
 
     def _build_public_key(self, cert: x509.Certificate) -> PublicKey:
-        algorithm_oid = cert.public_key_algorithm_oid.dotted_string
-        registry = self._resolve_oid(algorithm_oid)
+        oid = cert.public_key_algorithm_oid
+        algorithm_oid = oid.dotted_string
+        registry = self._resolve_oid(oid)
         algorithm_name = registry.name if registry else None
         try:
             public_key = cert.public_key()
@@ -114,7 +117,7 @@ class CertificateFactory:
     def _build_name(self, name: x509.Name) -> DistinguishedName:
         attributes: list[DistinguishedNameAttribute] = []
         for attribute in name:
-            registry = self._resolve_oid(attribute.oid.dotted_string)
+            registry = self._resolve_oid(attribute.oid)
             attributes.append(
                 DistinguishedNameAttribute(
                     oid=attribute.oid.dotted_string,
@@ -140,21 +143,19 @@ class CertificateFactory:
             )
             return result
         for extension in extensions:
-            registry = self._resolve_oid(extension.oid.dotted_string)
+            registry = self._resolve_oid(extension.oid)
             template_oid = None
             template_name = None
             if isinstance(extension.value, x509.MSCertificateTemplate):
                 # V2 stores a template OID, not its friendly display name.
                 # Resolve it only when the local registry has been curated.
-                template_oid = extension.value.template_id.dotted_string
-                template_definition = self._resolve_oid(template_oid)
+                template_id = extension.value.template_id
+                template_oid = template_id.dotted_string
+                template_definition = self._resolve_oid(template_id)
                 template_name = (
                     template_definition.name or template_definition.description
                 )
-            elif (
-                extension.oid.dotted_string
-                == OID.CERTIFICATE_TEMPLATE_NAME.value
-            ):
+            elif extension.oid == CustomOID.CERTIFICATE_TEMPLATE_NAME:
                 # V1 carries the template's human-readable CN directly in the
                 # extension payload, so it does not need an OID lookup.
                 raw_value = getattr(extension.value, "value", None)
@@ -165,7 +166,11 @@ class CertificateFactory:
                     short_name=registry.short_name if registry else None,
                     name=registry.name if registry else None,
                     critical=extension.critical,
-                    value=str(extension.value),
+                    value=(
+                        template_oid
+                        if template_oid is not None
+                        else str(extension.value)
+                    ),
                     template_oid=template_oid,
                     template_name=template_name,
                 )

@@ -65,7 +65,10 @@ def build_parser() -> argparse.ArgumentParser:
     bootstrap_parser.add_argument(
         "--reset",
         action="store_true",
-        help="Destructively drop and recreate the database before initialization.",
+        help=(
+            "Destructively drop and recreate "
+            "the database before initialization."
+        ),
     )
     bootstrap_parser.set_defaults(handler=bootstrap)
 
@@ -136,7 +139,10 @@ def build_parser() -> argparse.ArgumentParser:
     oid_commands = oid_parser.add_subparsers(dest="oid_command", required=True)
     oid_sync = oid_commands.add_parser(
         "sync",
-        help="Merge seed OID definitions into the database without resetting it.",
+        help=(
+            "Merge seed OID definitions into "
+            "the database without resetting it."
+        ),
     )
     oid_sync.set_defaults(handler=sync_registry)
     oid_export = oid_commands.add_parser(

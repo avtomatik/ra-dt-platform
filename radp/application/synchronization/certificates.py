@@ -43,10 +43,11 @@ class CertificateSynchronizer:
                 async for page in self.client.iter_certificate_summary_pages(
                     folder
                 ):
-                    # Deduplicate across pages and folders. The RA may expose the
-                    # same certificate through more than one folder. Mark each ID
-                    # only after it has been handled successfully, so a failed
-                    # detail request can be retried if another folder also lists it.
+                    # Deduplicate across pages and folders. The RA may expose
+                    # the same certificate through more than one folder. Mark
+                    # each ID only after it has been handled successfully, so
+                    # a failed detail request can be retried if another
+                    # folder also lists it.
                     summaries = [
                         summary
                         for summary in page.items

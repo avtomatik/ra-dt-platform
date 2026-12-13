@@ -25,10 +25,10 @@
   },
   {
     "oid": "1.2.643.3.168.7",
-    "name": "GUID",
-    "short_name": "GUID",
+    "name": "GID",
+    "short_name": "GID",
     "category": "RUS_IDENTIFIER",
-    "description": "GUID",
+    "description": "GID",
     "enabled": true
   },
   {

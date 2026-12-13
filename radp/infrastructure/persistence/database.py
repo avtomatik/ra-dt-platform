@@ -17,7 +17,9 @@ from .models.oid import OIDRecord
 
 
 class Database:
-    """Owns the SQLAlchemy engine, schema lifecycle, and operational inspection."""
+    """
+    Owns the SQLAlchemy engine, schema lifecycle, and operational inspection.
+    """
 
     def __init__(self, url: str, *, echo: bool = False) -> None:
         self._engine: Engine = create_engine(

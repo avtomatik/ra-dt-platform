@@ -1,14 +1,15 @@
 from types import SimpleNamespace
 
 from cryptography import x509
-from cryptography.x509.oid import ObjectIdentifier
+from cryptography.x509.oid import ExtensionOID, ObjectIdentifier
 
 from radp.domain.certificate.factory import CertificateFactory
 from radp.domain.certificate.template import (
     decode_legacy_template_name,
     decode_microsoft_template_name,
+    stored_template_oid,
 )
-from radp.domain.oid import OID, OIDDefinition
+from radp.domain.oid import CustomOID, OIDDefinition
 
 
 class FakeOIDRepository:
@@ -31,7 +32,7 @@ def test_microsoft_template_extension_is_normalized_to_template_metadata():
     repository = FakeOIDRepository()
     factory = CertificateFactory(repository)
     extension = x509.Extension(
-        oid=ObjectIdentifier("1.3.6.1.4.1.311.21.7"),
+        oid=ExtensionOID.MS_CERTIFICATE_TEMPLATE,
         critical=False,
         value=x509.MSCertificateTemplate(
             template_id=ObjectIdentifier("1.2.3.4"),
@@ -43,6 +44,7 @@ def test_microsoft_template_extension_is_normalized_to_template_metadata():
         SimpleNamespace(extensions=[extension])
     )[0]
     assert mapped.template_oid == "1.2.3.4"
+    assert mapped.value == "1.2.3.4"
     assert mapped.template_name == "Corporate signing template"
     assert "1.2.3.4" in repository.entries
 
@@ -79,10 +81,10 @@ def test_factory_extracts_v1_template_name_without_oid_catalog_lookup():
     factory = CertificateFactory(repository)
     encoded_name = _der_tlv(0x30, _der_tlv(0x0C, b"Employee"))
     extension = x509.Extension(
-        oid=ObjectIdentifier(OID.CERTIFICATE_TEMPLATE_NAME.value),
+        oid=CustomOID.CERTIFICATE_TEMPLATE_NAME,
         critical=False,
         value=x509.UnrecognizedExtension(
-            ObjectIdentifier(OID.CERTIFICATE_TEMPLATE_NAME.value), encoded_name
+            CustomOID.CERTIFICATE_TEMPLATE_NAME, encoded_name
         ),
     )
     mapped = factory._build_extensions(
@@ -96,13 +98,13 @@ def test_legacy_v1_extension_repr_can_be_decoded_without_refresh():
     encoded_name = _der_tlv(0x30, _der_tlv(0x0C, b"Employee"))
     legacy_value = str(
         x509.UnrecognizedExtension(
-            ObjectIdentifier(OID.CERTIFICATE_TEMPLATE_NAME.value), encoded_name
+            CustomOID.CERTIFICATE_TEMPLATE_NAME, encoded_name
         )
     )
     assert decode_legacy_template_name(legacy_value) == "Employee"
 
 
-def test_malformed_certificate_extensions_warn_instead_of_silently_disappearing(
+def test_malformed_certificate_extensions_warn_instead_of_silently_disappearing(  # NOQA: E501
     caplog,
 ):
     class BrokenExtensions:
@@ -117,3 +119,40 @@ def test_malformed_certificate_extensions_warn_instead_of_silently_disappearing(
         assert factory._build_extensions(BrokenExtensions()) == []
     assert "template metadata may be incomplete" in caplog.text
     assert "serial=123" in caplog.text
+
+
+def test_native_template_decoding_from_real_der():
+    from datetime import datetime, timezone
+
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Synthetic")])
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(1)
+        .not_valid_before(datetime(2025, 1, 1, tzinfo=timezone.utc))
+        .not_valid_after(datetime(2030, 1, 1, tzinfo=timezone.utc))
+        .add_extension(
+            x509.MSCertificateTemplate(ObjectIdentifier("1.2.3.4"), 1, 0),
+            False,
+        )
+        .sign(key, hashes.SHA256())
+    )
+    decoded = x509.load_der_x509_certificate(
+        cert.public_bytes(serialization.Encoding.DER)
+    )
+    mapped = CertificateFactory(FakeOIDRepository())._build_extensions(
+        decoded
+    )[0]
+    assert mapped.oid == ExtensionOID.MS_CERTIFICATE_TEMPLATE.dotted_string
+    assert mapped.value == mapped.template_oid == "1.2.3.4"
+    old = mapped.model_copy(update={"template_oid": None, "value": "old"})
+    der_hex = decoded.public_bytes(serialization.Encoding.DER).hex()
+    assert stored_template_oid(old, der_hex) == "1.2.3.4"
+    assert stored_template_oid(old, "not hex") is None

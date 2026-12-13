@@ -243,13 +243,13 @@ separate forced-refresh/reconciliation operation would be needed if that case mu
 - [0.5.1 implementation release notes](docs/release-notes-0.5.1.md)
 
 
-### Certificate template names
+### Certificate template identifiers
 
-RADP reads Microsoft V1 certificate-template names directly from the V1
-extension when present. For V2-only certificates, the extension contains a
-template OID rather than a friendly name; the corresponding name must be
-provided by the issuing CA's template catalogue or curated in the RADP OID
-registry. See [Certificate template names](docs/operations/certificate-template-names.md).
+The third-party inventory field `certificate_template` now contains the inner
+Microsoft V2 template OID as a dotted string, or null when no identifier is
+available. V1 names remain in certificate metadata and the curated OID registry
+remains available independently. See [Certificate templates](docs/operations/certificate-template-names.md)
+and [production stabilization candidate](docs/production-stabilization-2026-12-12.md).
 
 ## Health probes and deployment handoff (December 2026)
 

@@ -1,7 +1,8 @@
 """Regression checks for root-invocable operational shell scripts.
 
-No Docker daemon or external service is needed: command-line tools are replaced
-by small test doubles and operations run against a disposable project directory.
+No Docker daemon or external service is needed: command-line tools are
+replaced by small test doubles and operations run against a disposable
+project directory.
 """
 
 import os
@@ -77,7 +78,7 @@ def mock_ops(tmp_path: Path):
         "#!/usr/bin/env bash\n"
         'printf "%s|%s\\n" "$PWD" "$*" >> "$MOCK_CURL_LOG"\n'
         'if [[ " $* " == *" --write-out "* ]]; then printf 200; '
-        'elif [[ " $* " == *" -X POST "* ]]; then printf \'{"synchronized":0}\'; fi\n',
+        'elif [[ " $* " == *" -X POST "* ]]; then printf \'{"synchronized":0}\'; fi\n',  # NOQA: E501
         encoding="utf-8",
     )
     curl.chmod(0o755)
@@ -141,9 +142,9 @@ def test_rebuild_scripts_run_from_other_working_directory(
         in calls
     )
     assert (
-        f"{project}|compose -f {project}/docker-compose.yml up -d --no-deps --force-recreate platform"
-        in calls
-    )
+        f"{project}|compose -f {project}/docker-compose.yml "
+        "up -d --no-deps --force-recreate platform"
+    ) in calls
     assert "http://127.0.0.1:9123/health/ready" in curl_log.read_text()
 
 
@@ -170,6 +171,6 @@ def test_status_runs_from_elsewhere_and_reports_correct_health_url(
     assert "All critical checks passed." in result.stdout
     assert "http://127.0.0.1:9123/health/ready" in curl_log.read_text()
     assert (
-        f"{project}|compose -f {project}/docker-compose.yml logs --tail=30 platform"
-        in docker_log.read_text()
-    )
+        f"{project}|compose -f {project}/docker-compose.yml "
+        "logs --tail=30 platform"
+    ) in docker_log.read_text()

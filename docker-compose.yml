@@ -14,7 +14,7 @@ x-radp-common: &radp-common
     - ./logs:/app/logs
     - /opt/cprocsp:/opt/cprocsp:ro
     - /etc/opt/cprocsp:/etc/opt/cprocsp:ro
-    - /var/opt/cprocsp:/etc/var/cprocsp
+    - /var/opt/cprocsp:/var/opt/cprocsp
   networks:
     - ra-network
 

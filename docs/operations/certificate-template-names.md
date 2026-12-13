@@ -9,9 +9,11 @@ RADP supports the two Microsoft certificate-template extension versions:
   numbers. The OID identifies the issuing CA's template; it is not itself a
   human-readable template name.
 
-When both extensions exist, RADP prefers the V1 name. For V2-only certificates,
-RADP resolves the template OID through the local OID registry. Unknown names
-remain blank; the report never substitutes a raw OID for a friendly name.
+The inventory contract `certificate_template` is the inner V2 OID as a dotted
+string, regardless of whether the registry has a friendly name. When both
+extensions exist, V2 supplies the identifier. V1-only certificates have a null
+identifier but retain their decoded name in metadata and remain classified as
+corporate. Names are not interchangeable with identifiers.
 
 ## Curating a V2 template name
 
@@ -38,22 +40,19 @@ Then, with the RADP environment configured and the database available:
    ```
 
 The registry synchronizer fills missing metadata without overwriting values
-already curated in the database. Existing certificate payloads do not need to
-be fetched again for this V2 lookup to take effect.
+already curated in the database. Registry changes do not affect the canonical identifier in reports.
 
 ## Existing stored certificates
 
-Older certificate payloads may not contain the dedicated `template_oid` and
-`template_name` fields. RADP retains compatibility fallbacks for the previous
-serialized V2 extension and can decode the historical repr-like representation
-of a V1 `UnrecognizedExtension`. These fallbacks allow report generation to
-benefit from the new mapping without forcing a certificate refresh, provided
-the original extension value remains in the stored payload.
+Older payloads may lack `template_oid`. The reporting projection recognizes
+historical V2 representations in `template_oid` or `value` and validates the
+identifier with cryptography. If those cannot supply an identifier and stored
+DER is present, it decodes the native V2 extension from DER. No database write,
+RA refresh or per-report registry lookup is required. The V1 decoder and
+legacy V1 decoder are retained, but V1 names are not used as OIDs.
 
 ## Operational validation
 
-After curating the registry, generate a report and verify representative
-certificates from each issuing CA and template family. Include V1-only, V2-only,
-and certificates carrying both extensions. The unit tests exercise the DER
-parser with synthetic encodings; a real-certificate check is still required to
-confirm the exact encodings issued in the target environment.
+Compare a sample of actual certificates with the issuing CA catalogue and
+native cryptography parsing; include V1-only, V2-only, both, unmapped V2, and
+historical payloads. No production database was used for this correction.

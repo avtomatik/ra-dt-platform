@@ -1,12 +1,12 @@
-import re
 from collections.abc import Sequence
 
-from radp.application.ports.oid_repository import OIDRepositoryPort
-from radp.domain.certificate.template import decode_legacy_template_name
-from radp.domain.models.certificate import Certificate
-from radp.domain.oid import OID
+from cryptography.x509.oid import ExtensionOID, NameOID
 
-from .enums import CERTIFICATE_STATUS_LABELS, CertificateClassification
+from radp.domain.certificate.template import stored_template_oid
+from radp.domain.models.certificate import Certificate
+from radp.domain.oid import CustomOID
+
+from .enums import CertificateClassification
 from .models import REPORT_COLUMNS, CertificateInventoryRow
 
 
@@ -17,14 +17,9 @@ class CertificateProjection:
     database persistence. Filtering is deliberately handled by PostgreSQL.
     """
 
-    _LEGACY_TEMPLATE_OID_PATTERN = re.compile(
-        r"template_id=<ObjectIdentifier\(oid=([^,)\s]+)"
-    )
-
     def __init__(
         self,
         fields: Sequence[str] | None = None,
-        oid_resolver: OIDRepositoryPort | None = None,
     ) -> None:
         selected = tuple(fields) if fields is not None else REPORT_COLUMNS
         if not selected:
@@ -38,41 +33,10 @@ class CertificateProjection:
         if len(selected) != len(set(selected)):
             raise ValueError("Certificate projection fields must be unique.")
         self.fields = selected
-        self.oid_resolver = oid_resolver
-        self._template_name_cache: dict[str, str | None] = {}
 
     @property
     def columns(self) -> tuple[str, ...]:
         return self.fields
-
-    def reset_oid_cache(self) -> None:
-        """Use fresh registry labels for each report or preview request.
-        Keep lookups deduplicated within a report, but avoid pinning labels
-        indefinitely in a long-lived web process after an OID registry edit.
-        """
-        self._template_name_cache.clear()
-
-    def _template_name(self, extension) -> str | None:
-        template_oid = extension.template_oid
-        if template_oid is None:
-            # 0.4.0 persisted str(MSCertificateTemplate(...)) in Extension.value.
-            # Preserve this backward-compatible OID extraction.
-            match = self._LEGACY_TEMPLATE_OID_PATTERN.search(extension.value)
-            template_oid = match.group(1) if match else None
-        if template_oid is not None and self.oid_resolver is not None:
-            if template_oid not in self._template_name_cache:
-                definition = self.oid_resolver.get(template_oid)
-                self._template_name_cache[template_oid] = (
-                    (definition.name or definition.description)
-                    if definition is not None
-                    else None
-                )
-            resolved = self._template_name_cache[template_oid]
-            if resolved is not None:
-                # The curated registry, not the ingestion-time snapshot, is
-                # authoritative when a V2 template is renamed or corrected.
-                return resolved
-        return extension.template_name
 
     def inventory(self, certificate: Certificate) -> CertificateInventoryRow:
         subject = certificate.subject_by_oid
@@ -80,7 +44,8 @@ class CertificateProjection:
             (
                 extension
                 for extension in certificate.x509.extensions
-                if extension.oid == OID.CERTIFICATE_TEMPLATE_NAME.value
+                if extension.oid
+                == CustomOID.CERTIFICATE_TEMPLATE_NAME.dotted_string
             ),
             None,
         )
@@ -88,20 +53,20 @@ class CertificateProjection:
             (
                 extension
                 for extension in certificate.x509.extensions
-                if extension.oid == OID.CERTIFICATE_TEMPLATE.value
+                if extension.oid
+                == ExtensionOID.MS_CERTIFICATE_TEMPLATE.dotted_string
             ),
             None,
         )
-        # V1 provides the name directly. Prefer it when both template
-        # extensions are present; otherwise use the V2 OID registry fallback.
-        template_name = None
-        if template_name_extension is not None:
-            template_name = (
-                template_name_extension.template_name
-                or decode_legacy_template_name(template_name_extension.value)
+        # V1 is a name, not an identifier. Keep its classification semantics
+        # but only expose the native V2 identifier in this contract field.
+        template_oid = (
+            stored_template_oid(
+                template_info_extension, certificate.x509.der_hex
             )
-        if template_name is None and template_info_extension is not None:
-            template_name = self._template_name(template_info_extension)
+            if template_info_extension is not None
+            else None
+        )
         has_template = (
             template_name_extension is not None
             or template_info_extension is not None
@@ -112,18 +77,22 @@ class CertificateProjection:
             else CertificateClassification.KEY_CARRIER
         )
         return CertificateInventoryRow(
-            ogrn=subject.get(OID.OGRN.value),
-            organization_name=subject.get(OID.O.value),
-            gid=subject.get(OID.GUID.value),
-            surname=subject.get(OID.SN.value),
-            given_name=subject.get(OID.GIVEN_NAME.value),
-            organizational_unit_name=subject.get(OID.OU.value),
-            title=subject.get(OID.T.value),
-            common_name=subject.get(OID.CN.value),
+            ogrn=subject.get(NameOID.OGRN.dotted_string),
+            organization_name=subject.get(
+                NameOID.ORGANIZATION_NAME.dotted_string
+            ),
+            gid=subject.get(CustomOID.GID.dotted_string),
+            surname=subject.get(NameOID.SURNAME.dotted_string),
+            given_name=subject.get(NameOID.GIVEN_NAME.dotted_string),
+            organizational_unit_name=subject.get(
+                NameOID.ORGANIZATIONAL_UNIT_NAME.dotted_string
+            ),
+            title=subject.get(NameOID.TITLE.dotted_string),
+            common_name=subject.get(NameOID.COMMON_NAME.dotted_string),
             serial_number=certificate.metadata.serial_number,
-            snils=subject.get(OID.SNILS.value),
-            status=CERTIFICATE_STATUS_LABELS[certificate.lifecycle.status],
-            certificate_template=template_name,
+            snils=subject.get(NameOID.SNILS.dotted_string),
+            status=certificate.lifecycle.status.label,
+            certificate_template=template_oid,
             revoked_when=certificate.lifecycle.revoked_when,
             not_before=certificate.metadata.not_before,
             not_after=certificate.metadata.not_after,

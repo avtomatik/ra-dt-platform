@@ -40,4 +40,4 @@ indent-style = "space"
 quote-style = "double"
 
 [tool.ruff.lint]
-select = ["I"]
+select = ["E", "F", "I"]

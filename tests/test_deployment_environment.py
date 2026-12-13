@@ -27,7 +27,7 @@ def invoke(tmp_path, mode, ip=None, url="http://ra-server-name/api/ra/"):
         [
             "bash",
             "-c",
-            'source "$1"; radp_config_activate "$2" || exit 4; printf "%s\n%s\n" "${DEPLOY_RA_HOSTNAME:-unset}" "${RADP_COMPOSE_FILES[*]}"',
+            'source "$1"; radp_config_activate "$2" || exit 4; printf "%s\n%s\n" "${DEPLOY_RA_HOSTNAME:-unset}" "${RADP_COMPOSE_FILES[*]}"',  # NOQA: E501
             "_",
             str(LOADER),
             str(tmp_path),

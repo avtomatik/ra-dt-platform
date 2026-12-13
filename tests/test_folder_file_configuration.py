@@ -10,7 +10,7 @@ from radp.config.settings import RemoteRaSettings
 def test_folder_list_can_be_loaded_from_toml(tmp_path: Path):
     path = tmp_path / "folders.toml"
     path.write_text(
-        'certificate_folders = ["default", "archive", "default", "production folder/2026"]\n'
+        'certificate_folders = ["default", "archive", "default", "production folder/2026"]\n'  # NOQA: E501
     )
     settings = RemoteRaSettings(
         base_url="https://ra.example.test/", certificate_folders_file=path

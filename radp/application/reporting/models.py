@@ -10,7 +10,7 @@ class CertificateInventoryRow(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     ogrn: str | None
     organization_name: str | None
-    gid: str | None
+    gid: int | None
     surname: str | None
     given_name: str | None
     organizational_unit_name: str | None
@@ -53,7 +53,9 @@ class CertificateReportFilters(BaseModel):
         return normalized
 
     def valid_at_utc(self) -> datetime:
-        """Return the inclusive UTC validity cutoff for VALID report queries."""
+        """
+        Return the inclusive UTC validity cutoff for VALID report queries.
+        """
         from datetime import time, timezone
 
         effective_date = self.as_of_date or datetime.now(timezone.utc).date()

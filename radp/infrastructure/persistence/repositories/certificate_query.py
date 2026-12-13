@@ -11,7 +11,7 @@ from radp.domain.models.certificate import (
     CertificateLifecycle,
     CertificateStatus,
 )
-from radp.domain.oid import OID
+from radp.domain.oid import CustomOID
 from radp.infrastructure.persistence.models.certificates import (
     CertificateRecord,
 )
@@ -78,7 +78,12 @@ class CertificateQueryRepository:
             ]
             statement = statement.where(
                 subject_attributes.cast(JSONB).contains(
-                    [{"oid": OID.GUID.value, "value": filters.gid}]
+                    [
+                        {
+                            "oid": CustomOID.GID.dotted_string,
+                            "value": filters.gid,
+                        }
+                    ]
                 )
             )
         statement = statement.order_by(CertificateRecord.persisted_at.asc())

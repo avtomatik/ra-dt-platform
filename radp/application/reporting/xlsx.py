@@ -62,8 +62,8 @@ class XLSXExporter:
                     elif isinstance(value, (int, float, bool)):
                         worksheet.write(row_index, column_index, value)
                     else:
-                        # Explicit string writing prevents untrusted report data
-                        # from being interpreted as an Excel formula.
+                        # Explicit string writing prevents untrusted report
+                        # data from being interpreted as an Excel formula.
                         worksheet.write_string(
                             row_index, column_index, str(value)
                         )

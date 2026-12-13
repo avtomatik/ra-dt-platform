@@ -20,7 +20,7 @@ from radp.infrastructure.persistence.database import Database
 from radp.infrastructure.persistence.repositories.certificate_query import (
     CertificateQueryRepository,
 )
-from radp.infrastructure.persistence.repositories.certificate_repository import (
+from radp.infrastructure.persistence.repositories.certificate_repository import (  # NOQA: E501
     CertificateRepository,
 )
 from radp.infrastructure.persistence.repositories.oid_repository import (
@@ -88,7 +88,6 @@ class Container:
     def reporting(self) -> CertificateReportService:
         projection = CertificateProjection(
             fields=self.settings.reporting.projection_fields,
-            oid_resolver=self.oid_repository,
         )
         return CertificateReportService(
             self.certificate_queries, projection=projection

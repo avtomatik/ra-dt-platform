@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Verify that Compose image references are present in a Docker image archive."""
+"""
+Verify that Compose image references are present in a Docker image archive.
+"""
 
 import csv
 import hashlib
@@ -56,7 +58,8 @@ def load_expected(
                     or platform != "linux/amd64"
                 ):
                     fail(
-                        f"invalid image-manifest.tsv row for {reference or '<empty reference>'}"
+                        "invalid image-manifest.tsv row for "
+                        f"{reference or '<empty reference>'}"
                     )
                 if reference in expected:
                     fail(
@@ -114,12 +117,12 @@ def verify_archive(
                     config_member = archive.getmember(config_path)
                 except KeyError:
                     fail(
-                        f"image config is missing from images.tar: {config_path}"
+                        f"image config is missing from images.tar: {config_path}"  # NOQA: E501
                     )
                 config_stream = archive.extractfile(config_member)
                 if config_stream is None:
                     fail(
-                        f"cannot read image config from images.tar: {config_path}"
+                        f"cannot read image config from images.tar: {config_path}"  # NOQA: E501
                     )
                 image_id = (
                     "sha256:"
@@ -138,7 +141,7 @@ def verify_archive(
         image_id = row["image_id"]
         if image_id not in exported_ids:
             fail(
-                f"Compose image {reference} ({image_id}) is not present in images.tar"
+                f"Compose image {reference} ({image_id}) is not present in images.tar"  # NOQA: E501
             )
         if reference in exported[image_id]:
             continue
@@ -153,15 +156,15 @@ def verify_archive(
         if reference in recorded_digests:
             continue
         fail(
-            f"Compose reference {reference} does not appear in images.tar RepoTags "
-            "or in its recorded repository digests"
+            f"Compose reference {reference} does not appear in "
+            "images.tar RepoTags or in its recorded repository digests"
         )
 
 
 def main() -> int:
     if len(sys.argv) != 4:
         print(
-            "Usage: verify-image-archive.py IMAGES_TAR COMPOSE_IMAGES IMAGE_MANIFEST_TSV",
+            "Usage: verify-image-archive.py IMAGES_TAR COMPOSE_IMAGES IMAGE_MANIFEST_TSV",  # NOQA: E501
             file=sys.stderr,
         )
         return 2
@@ -169,7 +172,8 @@ def main() -> int:
     expected = load_expected(compose_path, manifest_path)
     verify_archive(archive_path, expected)
     print(
-        f"Verified {len(expected)} Compose image reference(s) against images.tar manifest.json"
+        f"Verified {len(expected)} Compose image reference(s) "
+        "against images.tar manifest.json"
     )
     return 0
 

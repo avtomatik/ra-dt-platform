@@ -4,6 +4,7 @@ from sqlalchemy.dialects import postgresql
 
 from radp.application.reporting.enums import CertificateReportStatus
 from radp.application.reporting.models import CertificateReportFilters
+from radp.domain.oid import CustomOID
 from radp.infrastructure.persistence.repositories.certificate_query import (
     CertificateQueryRepository,
 )
@@ -41,7 +42,9 @@ def test_valid_filter_is_applied_in_postgresql_with_utc_date_cutoff():
 
 
 def test_gid_filter_uses_jsonb_containment_in_postgresql():
-    compiled = compile_report_query(CertificateReportFilters(gid="gid-123"))
+    compiled = compile_report_query(CertificateReportFilters(gid="00123"))
     sql = str(compiled)
     assert "@>" in sql
-    assert any("gid-123" in str(value) for value in compiled.params.values())
+    assert [{"oid": CustomOID.GID.dotted_string, "value": "00123"}] in (
+        compiled.params.values()
+    )

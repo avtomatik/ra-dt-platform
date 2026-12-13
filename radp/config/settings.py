@@ -22,7 +22,9 @@ from .paths import BASE_DIR
 
 
 def _normalize_nonempty_values(value: Any) -> tuple[str, ...]:
-    """Normalize non-empty strings, preserving order and removing duplicates."""
+    """
+    Normalize non-empty strings, preserving order and removing duplicates.
+    """
     if isinstance(value, str):
         values = value.split(",")
     elif isinstance(value, (tuple, list)):

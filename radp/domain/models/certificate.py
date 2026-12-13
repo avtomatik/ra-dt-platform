@@ -13,19 +13,32 @@ from .x509 import X509Certificate
 class CertificateStatus(StrEnum):
     """Canonical certificate status and revocation reason values."""
 
-    AFFILIATION_CHANGED = "AFFILIATION_CHANGED"
-    CA_COMPROMISE = "CA_COMPROMISE"
-    CESSATION_OF_OPERATION = "CESSATION_OF_OPERATION"
-    EXPIRED = "EXPIRED"
-    HOLD = "HOLD"
-    KEY_COMPROMISE = "KEY_COMPROMISE"
-    KEY_EXPIRED = "KEY_EXPIRED"
-    NOT_YET_VALID = "NOT_YET_VALID"
-    REVOKED = "REVOKED"
-    SUPERSEDED = "SUPERSEDED"
-    VALID = "VALID"
-    UNKNOWN = "UNKNOWN"
-    UNSPECIFIED = "UNSPECIFIED"
+    AFFILIATION_CHANGED = "AFFILIATION_CHANGED", "Изменение принадлежности"
+    CA_COMPROMISE = "CA_COMPROMISE", "Компрометация УЦ"
+    CESSATION_OF_OPERATION = (
+        "CESSATION_OF_OPERATION",
+        "Прекращение деятельности",
+    )
+    EXPIRED = "EXPIRED", "Истёк"
+    HOLD = "HOLD", "Приостановлен"
+    KEY_COMPROMISE = "KEY_COMPROMISE", "Компрометация ключа"
+    KEY_EXPIRED = "KEY_EXPIRED", "Срок действия ключа истёк"
+    NOT_YET_VALID = "NOT_YET_VALID", "Ещё не действителен"
+    REVOKED = "REVOKED", "Отозван"
+    SUPERSEDED = "SUPERSEDED", "Заменён"
+    VALID = "VALID", "Действителен"
+    UNKNOWN = "UNKNOWN", "Неизвестен"
+    UNSPECIFIED = "UNSPECIFIED", "Не указан"
+
+    def __new__(cls, value: str, label: str):
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member._label = label
+        return member
+
+    @property
+    def label(self) -> str:
+        return self._label
 
     @classmethod
     def _missing_(cls, value: object):

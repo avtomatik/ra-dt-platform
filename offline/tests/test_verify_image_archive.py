@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Regression tests for Compose-reference validation against docker save output."""
+"""
+Regression tests for Compose-reference validation against docker save output.
+"""
 
 import hashlib
 import json
@@ -20,8 +22,8 @@ def build_fixture(root: Path) -> Tuple[Path, Path, Path, Dict[str, bytes]]:
     compose_path = root / "compose-images.txt"
     manifest_path = root / "image-manifest.tsv"
     configs = {
-        "radp-api:offline": b'{"architecture":"amd64","os":"linux","config":{"Labels":{"test":"api"}}}',
-        "postgres:17": b'{"architecture":"amd64","os":"linux","config":{"Labels":{"test":"postgres"}}}',
+        "radp-api:offline": b'{"architecture":"amd64","os":"linux","config":{"Labels":{"test":"api"}}}',  # NOQA: E501
+        "postgres:17": b'{"architecture":"amd64","os":"linux","config":{"Labels":{"test":"postgres"}}}',  # NOQA: E501
     }
     archive_manifest = []
     rows = ["compose_reference\timage_id\tplatform\trepository_digests"]
@@ -74,7 +76,7 @@ def main() -> int:
         result = invoke(archive, compose, manifest)
         if result.returncode != 0:
             raise AssertionError(
-                f"valid image archive was rejected:\n{result.stdout}\n{result.stderr}"
+                f"valid image archive was rejected:\n{result.stdout}\n{result.stderr}"  # NOQA: E501
             )
         # A tag missing from the exported Docker manifest must be rejected.
         entries = [
@@ -127,7 +129,8 @@ def main() -> int:
         ):
             raise AssertionError("tampered image config was not rejected")
     print(
-        "PASS: exported image manifest checks references and archived image IDs"
+        "PASS: exported image manifest checks "
+        "references and archived image IDs"
     )
     return 0
 

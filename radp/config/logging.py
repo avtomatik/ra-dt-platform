@@ -6,7 +6,8 @@ from radp.config.paths import LOG_DIR, LOG_PATH
 
 
 class QuietSuccessfulHealthAccess(logging.Filter):
-    """Drop only successful health access lines; retain failures/other requests.
+    """
+    Drop only successful health access lines; retain failures/other requests.
 
     Uvicorn's access logger emits positional args as
     (client, method, path, http_version, status_code). Keep this filter

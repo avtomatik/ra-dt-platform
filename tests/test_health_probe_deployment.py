@@ -16,7 +16,7 @@ def test_compose_uses_image_startup_health_not_an_overriding_slow_probe():
     assert "healthcheck" not in services["platform"]
 
 
-def test_offline_installer_bounds_compose_startup_and_exposes_health_diagnostics():
+def test_offline_installer_bounds_compose_startup_and_exposes_health_diagnostics():  # NOQA: E501
     source = (ROOT / "offline/lib/install-common.sh").read_text()
     assert "timeout --signal=TERM --kill-after=10s 300s" in source
     assert "docker inspect radp-platform" in source

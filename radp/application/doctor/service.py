@@ -104,7 +104,10 @@ class DoctorService:
             return CheckResult(
                 "RA API",
                 True,
-                f"reachable; GET /certificates returned {len(page.items)} items",
+                (
+                    "reachable; "
+                    f"GET /certificates returned {len(page.items)} items"
+                ),
             )
         except Exception as exc:
             return CheckResult("RA API", False, str(exc))
