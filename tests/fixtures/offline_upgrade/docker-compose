@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+printf 'compose %s\n' "$*" >> "$CALLS"
+case " $* " in
+    *' --hash=platform '*) echo "platform ${HASH:-hash}" ;;
+    *' up '*) : > "$STATE/recreated" ;;
+    *' config '*) : ;;
+    *) exit 2 ;;
+esac

@@ -14,9 +14,7 @@ router = APIRouter(prefix="/export", tags=["export"])
 
 
 def _filters(
-    status: CertificateReportStatus,
-    gid: str | None,
-    as_of_date: date | None,
+    status: CertificateReportStatus, gid: str | None, as_of_date: date | None
 ) -> CertificateReportFilters:
     return CertificateReportFilters(
         status=status, gid=gid, as_of_date=as_of_date

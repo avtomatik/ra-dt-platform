@@ -17,24 +17,24 @@
   },
   {
     "oid": "1.2.643.3.168.6.1",
-    "name": null,
-    "short_name": "SMARTCARD_LOGIN",
+    "name": "Rosatom in-person identification",
+    "short_name": "ROSATOM_IN_PERSON_IDENTIFICATION",
     "category": "EXTENDED_KEY_USAGE",
-    "description": null,
+    "description": "Rosatom CA-specific EKU; distinct from Microsoft Smart Card Logon.",
     "enabled": true
   },
   {
     "oid": "1.2.643.3.168.7",
-    "name": "GID",
-    "short_name": "GID",
+    "name": "Rosatom GID",
+    "short_name": "ROSATOM_GID",
     "category": "RUS_IDENTIFIER",
-    "description": "GID",
+    "description": "Rosatom CA-specific subject distinguished-name attribute.",
     "enabled": true
   },
   {
     "oid": "1.2.643.7.1.1.1.1",
-    "name": null,
-    "short_name": "GOST3410_2012_256_PUBLIC_KEY",
+    "name": "GOST R 34.10-2012 (256-bit public key)",
+    "short_name": "GOSTR3410_2012_256",
     "category": "GOST_ALGORITHMS",
     "description": null,
     "enabled": true
@@ -66,7 +66,7 @@
   {
     "oid": "1.2.643.100.4",
     "name": "Legal Entity INN",
-    "short_name": "LEGAL_ENTITY_INN",
+    "short_name": "INNLE",
     "category": "RUS_IDENTIFIER",
     "description": "Legal Entity Taxpayer Identification Number",
     "enabled": true
@@ -74,7 +74,7 @@
   {
     "oid": "1.2.643.100.111",
     "name": null,
-    "short_name": "SIGNATURE_DEVICE",
+    "short_name": "SUBJECT_SIGN_TOOL",
     "category": "RUSSIAN_CERTIFICATE_EXTENSIONS",
     "description": null,
     "enabled": true
@@ -82,7 +82,7 @@
   {
     "oid": "1.2.643.100.112",
     "name": null,
-    "short_name": "ISSUER_SIGNATURE_AND_CA_TOOLS",
+    "short_name": "ISSUER_SIGN_TOOL",
     "category": "RUSSIAN_CERTIFICATE_EXTENSIONS",
     "description": null,
     "enabled": true
@@ -90,7 +90,7 @@
   {
     "oid": "1.2.643.100.114",
     "name": null,
-    "short_name": "IDENTITY_VERIFICATION_METHOD",
+    "short_name": "IDENTIFICATION_KIND",
     "category": "RUSSIAN_CERTIFICATE_EXTENSIONS",
     "description": null,
     "enabled": true
@@ -308,6 +308,30 @@
     "name": null,
     "short_name": "EXTENDED_KEY_USAGE",
     "category": "X_509_V3_EXTENSIONS",
+    "description": null,
+    "enabled": true
+  },
+  {
+    "oid": "1.2.643.7.1.1.1.2",
+    "name": "GOST R 34.10-2012 (512-bit public key)",
+    "short_name": "GOSTR3410_2012_512",
+    "category": "GOST_ALGORITHMS",
+    "description": null,
+    "enabled": true
+  },
+  {
+    "oid": "1.2.643.100.5",
+    "name": "OGRNIP",
+    "short_name": "OGRNIP",
+    "category": "RUS_IDENTIFIER",
+    "description": "Individual entrepreneur registration number",
+    "enabled": true
+  },
+  {
+    "oid": "1.3.6.1.4.1.311.20.2.2",
+    "name": "Microsoft Smart Card Logon",
+    "short_name": "SMARTCARD_LOGON",
+    "category": "EXTENDED_KEY_USAGE",
     "description": null,
     "enabled": true
   }

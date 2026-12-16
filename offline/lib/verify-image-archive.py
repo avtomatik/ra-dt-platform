@@ -88,8 +88,7 @@ def load_expected(
 
 
 def verify_archive(
-    archive_path: Path,
-    expected: Dict[str, Dict[str, str]],
+    archive_path: Path, expected: Dict[str, Dict[str, str]]
 ) -> None:
     try:
         with tarfile.open(archive_path, mode="r:*") as archive:

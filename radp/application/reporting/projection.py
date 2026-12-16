@@ -1,10 +1,9 @@
 from collections.abc import Sequence
 
-from cryptography.x509.oid import ExtensionOID, NameOID
-
+from radp.domain.certificate.gid import inventory_gid
 from radp.domain.certificate.template import stored_template_oid
 from radp.domain.models.certificate import Certificate
-from radp.domain.oid import CustomOID
+from radp.domain.oid import CustomOID, ExtensionOID, NameOID
 
 from .enums import CertificateClassification
 from .models import REPORT_COLUMNS, CertificateInventoryRow
@@ -17,10 +16,7 @@ class CertificateProjection:
     database persistence. Filtering is deliberately handled by PostgreSQL.
     """
 
-    def __init__(
-        self,
-        fields: Sequence[str] | None = None,
-    ) -> None:
+    def __init__(self, fields: Sequence[str] | None = None) -> None:
         selected = tuple(fields) if fields is not None else REPORT_COLUMNS
         if not selected:
             raise ValueError("A certificate projection must contain columns.")
@@ -81,7 +77,7 @@ class CertificateProjection:
             organization_name=subject.get(
                 NameOID.ORGANIZATION_NAME.dotted_string
             ),
-            gid=subject.get(CustomOID.GID.dotted_string),
+            gid=inventory_gid(certificate),
             surname=subject.get(NameOID.SURNAME.dotted_string),
             given_name=subject.get(NameOID.GIVEN_NAME.dotted_string),
             organizational_unit_name=subject.get(

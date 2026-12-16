@@ -29,7 +29,7 @@ def make_certificate(*, with_template: bool) -> Certificate:
         rfc4514="CN=Test",
         attributes=[
             DistinguishedNameAttribute(
-                oid=CustomOID.GID.dotted_string,
+                oid=CustomOID.ROSATOM_GID.dotted_string,
                 short_name="GID",
                 name="GID",
                 value="123",

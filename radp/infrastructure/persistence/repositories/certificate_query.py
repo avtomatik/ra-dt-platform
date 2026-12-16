@@ -1,17 +1,17 @@
 from uuid import UUID
 
-from sqlalchemy import DateTime, cast, func, select
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import DateTime, and_, cast, false, func, or_, select
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.engine import Engine
 
 from radp.application.reporting.enums import CertificateReportStatus
 from radp.application.reporting.models import CertificateReportFilters
+from radp.domain.certificate.gid import GID_OID, is_gid
 from radp.domain.models.certificate import (
     Certificate,
     CertificateLifecycle,
     CertificateStatus,
 )
-from radp.domain.oid import CustomOID
 from radp.infrastructure.persistence.models.certificates import (
     CertificateRecord,
 )
@@ -73,19 +73,33 @@ class CertificateQueryRepository:
             )
             statement = statement.where(not_after >= filters.valid_at_utc())
         if filters.gid is not None:
-            subject_attributes = CertificateRecord.payload["x509"]["subject"][
-                "attributes"
-            ]
-            statement = statement.where(
-                subject_attributes.cast(JSONB).contains(
-                    [
-                        {
-                            "oid": CustomOID.GID.dotted_string,
-                            "value": filters.gid,
-                        }
-                    ]
+            if not is_gid(filters.gid):
+                statement = statement.where(false())
+            else:
+                # Same source precedence as inventory_gid; exact wire text
+                # preserves the established leading-zero filter contract.
+                ra = CertificateRecord.payload["metadata"][
+                    "raw_name_attributes"
+                ].cast(JSONB)
+                subject = CertificateRecord.payload["x509"]["subject"][
+                    "attributes"
+                ].cast(JSONB)
+                gid_path = cast(f'$[*] ? (@.oid == "{GID_OID}")', JSONPATH)
+                statement = statement.where(
+                    or_(
+                        ra.contains({GID_OID: filters.gid}),
+                        and_(
+                            ~ra.has_key(GID_OID),  # noqa: W601
+                            subject.contains(
+                                [{"oid": GID_OID, "value": filters.gid}]
+                            ),
+                            func.jsonb_array_length(
+                                func.jsonb_path_query_array(subject, gid_path)
+                            )
+                            == 1,
+                        ),
+                    )
                 )
-            )
         statement = statement.order_by(CertificateRecord.persisted_at.asc())
         if limit is not None:
             statement = statement.limit(limit)

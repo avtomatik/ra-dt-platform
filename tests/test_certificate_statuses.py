@@ -29,8 +29,7 @@ def test_certificate_status_normalization(raw_status, expected):
 
 
 @pytest.mark.parametrize(
-    "raw_status",
-    ["", " ", "SomeUnrecognizedStatus", None, 123],
+    "raw_status", ["", " ", "SomeUnrecognizedStatus", None, 123]
 )
 def test_certificate_status_rejects_unknown_values(raw_status):
     with pytest.raises(ValueError):

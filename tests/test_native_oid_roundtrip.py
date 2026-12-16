@@ -49,7 +49,7 @@ def test_der_to_registry_json_and_inventory():
             x509.NameAttribute(NameOID.OGRN, "0123456789012"),
             x509.NameAttribute(NameOID.SNILS, "01234567890"),
             x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Example"),
-            x509.NameAttribute(CustomOID.GID, "123"),
+            x509.NameAttribute(CustomOID.ROSATOM_GID, "123"),
         ]
     )
     template = ObjectIdentifier("1.2.3.4")
@@ -97,7 +97,7 @@ def test_der_to_registry_json_and_inventory():
         item["oid"]: item["value"]
         for item in payload["x509"]["subject"]["attributes"]
     }
-    assert attributes[CustomOID.GID.dotted_string] == "123"
+    assert attributes[CustomOID.ROSATOM_GID.dotted_string] == "123"
     assert attributes[NameOID.SNILS.dotted_string] == "01234567890"
     extensions = {item["oid"]: item for item in payload["x509"]["extensions"]}
     v2 = extensions[ExtensionOID.MS_CERTIFICATE_TEMPLATE.dotted_string]
@@ -106,7 +106,7 @@ def test_der_to_registry_json_and_inventory():
     assert v1["template_name"] == "Employee"
     assert v1["template_oid"] is None
     assert template.dotted_string in repository.entries
-    assert CustomOID.GID.dotted_string in repository.entries
+    assert CustomOID.ROSATOM_GID.dotted_string in repository.entries
     restored = Certificate.model_validate(
         {**payload, "lifecycle": certificate.lifecycle.model_dump(mode="json")}
     )

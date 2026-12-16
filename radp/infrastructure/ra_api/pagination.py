@@ -13,8 +13,7 @@ class PaginationLoopError(RuntimeError):
 
 
 async def paginate_pages(
-    first_page: Page[T],
-    fetch_page: Callable[[str], Awaitable[Page[T]]],
+    first_page: Page[T], fetch_page: Callable[[str], Awaitable[Page[T]]]
 ) -> AsyncIterator[Page[T]]:
     page = first_page
     visited_hrefs: set[str] = set()

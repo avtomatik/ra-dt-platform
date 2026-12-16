@@ -1,36 +1,22 @@
-"""Application composition root: dependencies are constructed lazily."""
+"""Combined production composition root; preserves existing API/CLI wiring."""
 
 from functools import cached_property
 
 from radp.application.doctor.service import DoctorService
 from radp.application.orchestration.bootstrap import BootstrapOrchestrator
-from radp.application.orchestration.synchronization import (
-    SynchronizationOrchestrator,
-)
-from radp.application.reporting.certificates import CertificateReportService
-from radp.application.reporting.oid_registry import OIDRegistryExporter
-from radp.application.reporting.projection import CertificateProjection
-from radp.application.synchronization.certificates import (
-    CertificateSynchronizer,
-)
+from radp.collector.runtime import CollectorRuntime
 from radp.config.paths import OID_REGISTRY_FIXTURE_PATH
 from radp.config.settings import Settings, get_settings
-from radp.domain.certificate.factory import CertificateFactory
 from radp.infrastructure.persistence.database import Database
-from radp.infrastructure.persistence.repositories.certificate_query import (
-    CertificateQueryRepository,
-)
-from radp.infrastructure.persistence.repositories.certificate_repository import (  # NOQA: E501
-    CertificateRepository,
-)
 from radp.infrastructure.persistence.repositories.oid_repository import (
     OIDRepository,
 )
-from radp.infrastructure.ra_api.client import RAClient
-from radp.infrastructure.transport.factory import create_transport
+from radp.portal.runtime import PortalRuntime
 
 
 class Container:
+    """Compatibility facade for the combined collector and portal runtime."""
+
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
 
@@ -43,36 +29,44 @@ class Container:
         return OIDRepository(self.database.engine)
 
     @cached_property
-    def certificate_repository(self) -> CertificateRepository:
-        return CertificateRepository(self.database.engine)
+    def collector(self) -> CollectorRuntime:
+        return CollectorRuntime(
+            self.settings, self.database, self.oid_repository
+        )
 
     @cached_property
-    def certificate_queries(self) -> CertificateQueryRepository:
-        return CertificateQueryRepository(self.database.engine)
+    def portal(self) -> PortalRuntime:
+        return PortalRuntime(
+            self.settings.reporting, self.database, self.oid_repository
+        )
 
-    @cached_property
+    @property
+    def certificate_repository(self):
+        return self.collector.certificate_repository
+
+    @property
+    def certificate_queries(self):
+        return self.portal.certificate_queries
+
+    @property
     def transport(self):
-        return create_transport(self.settings)
+        return self.collector.transport
 
-    @cached_property
-    def client(self) -> RAClient:
-        return RAClient(
-            self.transport, self.settings.remote_ra.certificate_folders
-        )
+    @property
+    def client(self):
+        return self.collector.client
 
-    @cached_property
-    def certificate_factory(self) -> CertificateFactory:
-        return CertificateFactory(self.oid_repository)
+    @property
+    def certificate_factory(self):
+        return self.collector.certificate_factory
 
-    @cached_property
-    def certificate_synchronizer(self) -> CertificateSynchronizer:
-        return CertificateSynchronizer(
-            self.client, self.certificate_repository, self.certificate_factory
-        )
+    @property
+    def certificate_synchronizer(self):
+        return self.collector.certificate_synchronizer
 
-    @cached_property
-    def synchronization(self) -> SynchronizationOrchestrator:
-        return SynchronizationOrchestrator(self.certificate_synchronizer)
+    @property
+    def synchronization(self):
+        return self.collector.synchronization
 
     @cached_property
     def bootstrap(self) -> BootstrapOrchestrator:
@@ -80,18 +74,13 @@ class Container:
             self.oid_repository, OID_REGISTRY_FIXTURE_PATH
         )
 
-    @cached_property
-    def oid_exporter(self) -> OIDRegistryExporter:
-        return OIDRegistryExporter(self.oid_repository)
+    @property
+    def oid_exporter(self):
+        return self.portal.oid_exporter
 
-    @cached_property
-    def reporting(self) -> CertificateReportService:
-        projection = CertificateProjection(
-            fields=self.settings.reporting.projection_fields,
-        )
-        return CertificateReportService(
-            self.certificate_queries, projection=projection
-        )
+    @property
+    def reporting(self):
+        return self.portal.reporting
 
     @cached_property
     def doctor(self) -> DoctorService:

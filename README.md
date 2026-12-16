@@ -268,3 +268,9 @@ For the detailed migration rationale and operational checklist, see
 [`docs/architecture/kubernetes-migration.md`](docs/architecture/kubernetes-migration.md),
 [`docs/operations/offline-deployment-changes.md`](docs/operations/offline-deployment-changes.md),
 and [`docs/branch-decisions-2026-12-03.md`](docs/branch-decisions-2026-12-03.md).
+
+### Production stabilization (0.6.1)
+
+- [Release notes and GID source policy](docs/release-notes-0.6.1.md)
+- [Application-only upgrade workflow](offline/upgrade/README.md)
+- [Collector/Portal composition boundaries](docs/architecture/collector-portal-boundaries.md)

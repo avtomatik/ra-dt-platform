@@ -30,8 +30,7 @@ def test_scripts_are_executable(name: str):
 
 
 @pytest.mark.parametrize(
-    "name",
-    ["showcase.sh", "rebuild-stack.sh", "status.sh"],
+    "name", ["showcase.sh", "rebuild-stack.sh", "status.sh"]
 )
 def test_help_works_from_any_directory_without_docker(
     name: str, tmp_path: Path

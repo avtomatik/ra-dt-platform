@@ -5,10 +5,9 @@ import re
 
 from cryptography import x509
 from cryptography.exceptions import UnsupportedAlgorithm
-from cryptography.x509.oid import ExtensionOID, ObjectIdentifier
 
 from radp.domain.models.extension import Extension
-from radp.domain.oid import CustomOID
+from radp.domain.oid import CustomOID, ExtensionOID, ObjectIdentifier
 
 _UTF8_STRING = 0x0C
 _BMP_STRING = 0x1E

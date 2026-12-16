@@ -45,6 +45,25 @@ def test_gid_filter_uses_jsonb_containment_in_postgresql():
     compiled = compile_report_query(CertificateReportFilters(gid="00123"))
     sql = str(compiled)
     assert "@>" in sql
-    assert [{"oid": CustomOID.GID.dotted_string, "value": "00123"}] in (
-        compiled.params.values()
+    assert [
+        {"oid": CustomOID.ROSATOM_GID.dotted_string, "value": "00123"}
+    ] in (compiled.params.values())
+
+
+def test_gid_query_uses_ra_first_and_unambiguous_der_fallback():
+    compiled = compile_report_query(CertificateReportFilters(gid="123456"))
+    assert {
+        CustomOID.ROSATOM_GID.dotted_string: "123456"
+    } in compiled.params.values()
+    sql = str(compiled)
+    assert "jsonb_path_query_array" in sql
+    assert "jsonb_array_length" in sql
+    assert "?" in sql
+    assert "raw_name_attributes" in compiled.params.values()
+
+
+def test_invalid_gid_filter_cannot_match_corrupt_email_value():
+    compiled = compile_report_query(
+        CertificateReportFilters(gid="upn@example.test")
     )
+    assert "WHERE false" in str(compiled)

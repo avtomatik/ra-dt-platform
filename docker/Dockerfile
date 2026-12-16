@@ -32,14 +32,16 @@ COPY docker/entrypoint.sh /usr/local/bin/radp-entrypoint
 
 RUN chmod 0755 /usr/local/bin/radp-entrypoint
 
-EXPOSE 9000
+ARG RADP_RUNTIME_PORT=9000
+ENV RADP_RUNTIME_PORT=${RADP_RUNTIME_PORT}
+EXPOSE ${RADP_RUNTIME_PORT}
 
 # Docker Engine 25+ supports fast checks *during startup* independently of
 # the low-frequency idle health-check interval. Keep probe traffic out of
 # routine access logs without sacrificing readiness at startup.
 HEALTHCHECK --interval=30m --start-interval=10s --start-period=2m --timeout=5s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:9000/health/ready || exit 1
+    CMD curl -fsS "http://127.0.0.1:${RADP_RUNTIME_PORT}/health/ready" || exit 1
 
 ENTRYPOINT ["/usr/local/bin/radp-entrypoint"]
 
-CMD ["/app/.venv/bin/uvicorn", "radp.interfaces.api.main:app", "--host", "0.0.0.0", "--port", "9000"]
+CMD ["sh", "-c", "exec /app/.venv/bin/uvicorn radp.interfaces.api.main:app --host 0.0.0.0 --port \"$RADP_RUNTIME_PORT\""]

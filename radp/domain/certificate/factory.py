@@ -3,9 +3,9 @@ import logging
 from cryptography import x509
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.x509.oid import ObjectIdentifier
 
 from radp.application.ports.oid_repository import OIDRepositoryPort
+from radp.domain.certificate.gid import inventory_gid
 from radp.domain.certificate.template import decode_microsoft_template_name
 from radp.domain.models.attribute import DistinguishedNameAttribute
 from radp.domain.models.certificate import Certificate, CertificateLifecycle
@@ -14,7 +14,7 @@ from radp.domain.models.metadata import CertificateMetadata
 from radp.domain.models.name import DistinguishedName
 from radp.domain.models.public_key import PublicKey
 from radp.domain.models.x509 import X509Certificate
-from radp.domain.oid import CustomOID, OIDDefinition
+from radp.domain.oid import CustomOID, ObjectIdentifier, OIDDefinition
 from radp.infrastructure.ra_api.dto.certificate import CertificateDetailDTO
 
 from .decoder import CertificateDecoder
@@ -179,7 +179,7 @@ class CertificateFactory:
 
     def create(self, dto: CertificateDetailDTO) -> Certificate:
         der, cert = self.decoder.decode(dto)
-        return Certificate(
+        certificate = Certificate(
             certificate_id=dto.id,
             metadata=self._build_metadata(dto),
             x509=self._build_x509(cert, der),
@@ -189,3 +189,5 @@ class CertificateFactory:
                 revocation_reason=dto.revocation_reason,
             ),
         )
+        inventory_gid(certificate)
+        return certificate

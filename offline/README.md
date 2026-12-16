@@ -255,3 +255,10 @@ from `.env`'s `RADP_REMOTE_RA__BASE_URL`.
 The bundle encrypts both configuration files and includes certificate folders
 from `config/certificate-folders.toml`. The full install still only supports
 Astra Linux SE 1.7.8. See `docs/operations/offline-deployment-changes.md`.
+
+## Existing production application-only upgrades
+
+For repeated stabilization releases, use [upgrade/README.md](upgrade/README.md)
+instead of either fresh-install path. This retains the existing database,
+Compose files, environment and CryptoPro state. The builder can target the
+legacy 8000 container port without changing the repository's default 9000.

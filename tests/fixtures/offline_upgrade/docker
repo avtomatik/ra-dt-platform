@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+printf 'docker %s\n' "$*" >> "$CALLS"
+case "$1 $2" in
+    'inspect --format')
+        case "$3" in
+            *working_dir*) echo "$DEPLOYMENT" ;;
+            *config-hash*) echo hash ;;
+            *compose.project*) echo radp ;;
+            *compose.service*) echo platform ;;
+            *State.Running*) echo "${SCHEDULER:-false}" ;;
+            *State.Status*) echo running/healthy ;;
+            *State.Health*) echo healthy ;;
+            *.Image*) if [[ -e "$STATE/recreated" ]]; then echo "$NEW"; else echo "$OLD"; fi ;;
+            *) exit 2 ;;
+        esac ;;
+    'port radp-platform') [[ "$3" == "${PORT:-8000/tcp}" ]] ;;
+    'image inspect')
+        case "$4 $5" in
+            *Architecture*) echo linux/amd64 ;;
+            *Config.Env*) echo RADP_RUNTIME_PORT=8000 ;;
+            *radp:rollback-*) echo "$OLD" ;;
+            *) if [[ -e "$STATE/loaded" ]]; then echo "$NEW"; else echo "$OLD"; fi ;;
+        esac ;;
+    'image tag') : ;;
+    'load --input') : > "$STATE/loaded" ;;
+    *) exit 2 ;;
+esac
