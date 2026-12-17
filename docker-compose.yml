@@ -60,6 +60,14 @@ services:
     depends_on:
       db-init:
         condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fsS "http://127.0.0.1:$${RADP_RUNTIME_PORT}/health/ready" || exit 1'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 2m
     labels:
       ofelia.enabled: "true"
       ofelia.job-exec.sync.schedule: "0 0 0 * * *"

@@ -36,10 +36,7 @@ ARG RADP_RUNTIME_PORT=9000
 ENV RADP_RUNTIME_PORT=${RADP_RUNTIME_PORT}
 EXPOSE ${RADP_RUNTIME_PORT}
 
-# Docker Engine 25+ supports fast checks *during startup* independently of
-# the low-frequency idle health-check interval. Keep probe traffic out of
-# routine access logs without sacrificing readiness at startup.
-HEALTHCHECK --interval=30m --start-interval=10s --start-period=2m --timeout=5s --retries=3 \
+HEALTHCHECK --interval=30s --start-period=2m --timeout=5s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${RADP_RUNTIME_PORT}/health/ready" || exit 1
 
 ENTRYPOINT ["/usr/local/bin/radp-entrypoint"]
